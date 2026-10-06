@@ -21,7 +21,6 @@ import sqlite3
 # contra un hash ya guardado, sin necesidad de revertir el cifrado
 from werkzeug.security import generate_password_hash, check_password_hash
 
-
 # Definimos la clase "Usuario"
 # Una clase funciona como un molde o plantilla
 # para crear objetos con caracteristicas y comportamientos similares
@@ -421,7 +420,7 @@ class Usuario:
 
     # Definimos el metodo "validar_campos_ingreso"
     # Su funcion es verificar que el cliente haya escrito
-    # tanto el Correo electronico como la contraseña
+    # tanto el Correo eléctronico como la contraseña
     # antes de continuar con el proceso de inicio de sesion
     def validar_campos_ingreso(self):
 
@@ -506,7 +505,7 @@ class Usuario:
             # - False - la contraseña ingresada es incorrecta
         return coincide
 
-        # Definimos el metodo "verificar_estado_cuenta"
+    # Definimos el metodo "verificar_estado_cuenta"
     # Su funcion es consultar si la cuenta del Cliente
     # se encuentra en esado "ACTIVO" en la base de datos
     def verificar_estado_cuenta(self):
