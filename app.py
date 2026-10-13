@@ -601,7 +601,8 @@ def terminos() :
 
 @app.route("/ingreso")
 def ingreso():
-        return render_template("base.html")
+        # Antes: return render_template("base.html")
+        return render_template("ingreso.html")
 
 @app.route("/recuperar")
 def recuperar() :
