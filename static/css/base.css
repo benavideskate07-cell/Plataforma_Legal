@@ -770,7 +770,7 @@ body {
     contenedor HTML donde se encuentran las opciones del menu despegable del usuario autenticado
     La instruccion completa define el aspecto, posicion, dimensiones y comportamiento inicial del menu despegable del usuario
 */
-.menu-despLegable {
+.menu-desplegable {
 
     /* display: Propiedad que determina como se representa un elemento dentro del documento
         none: Hace que el elemento no se muestre y no ocupe espacio dentro del flujo normal del documento
@@ -872,7 +872,7 @@ body {
     flex: Valor de display que convierte el elemento en un contenedor Flexbox y hace que sus elementos hijos puedan organizarse mediante
     propiedades como flex-direction y gap
 */
-.menu-despLegable.abierto {
+.menu-desplegable.abierto {
     display: flex;
 }
 
@@ -908,7 +908,7 @@ body {
     
     La instruccion completa define la apariencia tipografica y visual de los enlaces que se encuentran dentro del menu despegable del usuario
 */
-.enlace-menu-despLegable {
+.enlace-menu-desplegable {
 
     /* text-decoration: Propiedad CSS utilizada para definir decoraciones aplicadas al
         texto de los elementos
@@ -940,7 +940,7 @@ body {
     :hover: Pseudo-clase CSS que se activa cuando el puntero del mouse se encuentra sobre el elemento
     Permite modificar temporalmente la pariencia del enlace durante la interaccion del usuario
 */
-.enlace-menu-despLegable:hover {
+.enlace-menu-desplegable:hover {
 
     /*  color: Propiedad CSS utilizada para definir el coor del texto
         #000000: Valor hexadecimal que representa el color negro

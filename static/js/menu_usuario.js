@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // La instruccion buca en el DOM el elemento cuyo id es
     // "boton-menu-usuario" y almacena su referencia en la constante
     // "boton" para poder utilizarla posteriormente en JavaScript
-    const boton = document.getElementById('boton-menu-despegable');
+    const boton = document.getElementById('boton-menu-usuario');
 
     // const: Palabra reservada de JavaScript utilizada para declara
     //        una constante cuyo valor no puede ser reasignado
@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
     //
     // La instruccion registra un controlador global que detecta
     // cualquier clic realizado fuera del boton del menu
-    document.addEventListener('clcik', function() {
+    document.addEventListener('click', function() {
 
         // menu: Referncia al elemento HTML que contiene el menu
         //       despegable del usuario

@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded',function() {
         // 'correo electronico': Identificador del campo correo
         // 'contrasena': Identificador del campo de contraseña
         // La instruccion define la coleccion de campos que la funcion debe comprobar
-        const campos = ['correo_Electronico', 'contrasena'];
+        const campos = ['correo_electronico', 'contrasena'];
 
         
         // forEach(): Metodo de los arreglos utilizado para recorrer
@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded',function() {
                 // "Este campo es obligatorio": Mensaje que sera mostrado al usuario
                 // La instruccion genera el mensaje de error correspondiente
                 // al campo que se encuentra vacio
-                mostreError(id, "Este campo es obligatorio");
+                mostrarError(id, "Este campo es obligatorio");
 
                 // ok: Variable que almacena el stado general de la validacion
                 // false: Valor booleano que indica que la validacion no fue superada
@@ -394,7 +394,7 @@ document.addEventListener('DOMContentLoaded',function() {
         //
         // La instruccion obtine el campo que presento el error y
         // almacena su referencia en "input"
-        const input = document.getElementById(Id);
+        const input = document.getElementById(id);
 
         // if: Estructura condicional utilizada para comprobar el
         //     elemento encontrado existe
