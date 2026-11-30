@@ -111,6 +111,31 @@ def obtener_conexion():
     # "sqlite3.connect()" abre la conexion con el archivo .db
     conexion = sqlite3.connect(RUTA_BD)
 
+    # >>> INICIO ADENDO INCREMENTO 4 — CU-04 Gestionar catálogo
+
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           conexion.execute("PRAGMA foreign_keys = ON")
+    # Comentario técnico: Enciende la revisión de claves foráneas en esta conexión.
+    # Función técnica:    Evitar datos "huérfanos": por ejemplo, una plantilla que dice haber sido registrada por un administrador que no existe.
+    # Rol arquitectónico: Protege la coherencia entre las tablas de la base de datos.
+    # Diccionario:
+    #   - PRAGMA: orden especial de SQLite para consultar o cambiar su configuración interna.
+    #   - clave foránea: columna que apunta a una fila de otra tabla. Ejemplo: registrado_por apunta al id de un usuario.
+    #   - ON: significa "encendido".
+    #   - integridad referencial: regla que impide apuntar a algo que no existe.
+    #   - conexion.execute: envía una orden SQL a la base de datos.
+    #   - Observación: SQLite trae esta revisión APAGADA en cada conexión nueva, por eso hay que encenderla cada vez.
+    #   - SQL: lenguaje con el que se le piden cosas al sistema que guarda la información.
+    #   - SQLite: programa pequeño que guarda información organizada dentro de un solo archivo.
+    #   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+    #   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    #   - fila: renglón de un cuadro de información; reúne los datos de un solo elemento.
+    #   - columna: cada encabezado de un cuadro de información, como nombre o correo.
+    # ───────────────────────────────────────────────────────────
+    conexion.execute("PRAGMA foreign_keys = ON")
+
+    # <<< FIN ADENDO INCREMENTO 4
+
     # Configuramos la conexion para que los resultados
     # de las consultas se puedan manejar como diccionarios
     # Esto permite acceder a las columnas usando sus nombres en lugar de posiciones
