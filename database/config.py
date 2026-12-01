@@ -1,58 +1,146 @@
-# =====================================================
+# ═══════════════════════════════════════════════════════════
+# ARCHIVO:    config.py
+# FUNCIÓN:    Módulo de configuración global del sistema (rutas de carpetas y archivos)
+# PROYECTO:   PMV Plataforma Legalis — SENA ADSO
+# AUTOR:      Equipo de desarrollo
+# VERSIÓN:    1.1 (Incremento 4 y comentarios en lenguaje sencillo para aprendizaje)
+# ═══════════════════════════════════════════════════════════
+#
+# ¿Para qué sirve este archivo?
+# Aquí se guardan, en un solo lugar, las direcciones (rutas) de los archivos
+# y carpetas importantes del proyecto: la base de datos, el archivo schema.sql,
+# las portadas y los archivos Word.
+# Cualquier otro archivo del proyecto puede importarlas desde aquí.
+#
+# ¿Qué ventajas tiene?
+# - Evita escribir la misma dirección en muchos archivos (si cambia, se corrige en un solo lugar).
+# - Facilita el mantenimiento: es más fácil encontrar y corregir.
+# - Permite mover el proyecto a otro computador sin tener que cambiar el código.
+# - Mantiene el proyecto ordenado y listo para crecer.
+# ═══════════════════════════════════════════════════════════
 
-# config.py
-# -----------------------------------------------------
-# Modulo de configuracion global del sistema
-
-# Este archivo centraliza las rutas utilizadas por la aplicacion,
-# permitiendo que cualquier modulo pueda acceder a archivos criticos
-# (como la base de datos o scripts SQL) desde una unica fuente
-
-# Ventjas:
-# - Evita rutas hardcodeadas
-# - Facilita el mantenimiento del proyecto
-# . Permite mover la aplicacion entre equipos sin modificar codigo
-# - Mejora la organizacion y escabilidad
-
-# Proyecto: PMV Plataforma Legal LEGALIS - SENA ADSO
-
-# Autor: Equipo de desarrollo
-
-# Verson: 1.0
-
-# =============================================================
-
-# Importemos la libreria "os" para poder interactuar con el sistema operativo.
-# Permite realizar tareas comunes como leer carpetas, crear archivos, buscar rutas y ejecutar comandos del sistema
-# sin importar el sistema operativo (Windows, Mac o Linux)
+# ───────────────────────────────────────────────────────────
+# Elemento:           import os
+# Comentario técnico: Trae la herramienta de Python para trabajar con carpetas, archivos y rutas del computador.
+# Función técnica:    Permite calcular rutas y crear carpetas, y funciona igual en Windows, Mac o Linux.
+# Rol arquitectónico: Es la única herramienta que necesita este archivo de configuración.
+# Diccionario:
+#   - import: palabra de Python que significa "traer una herramienta ya hecha para usarla aquí".
+#   - os: herramienta de Python para conectarse con el sistema operativo (Windows, por ejemplo).
+#   - sistema operativo: programa principal del computador, como Windows, que maneja los archivos y las carpetas.
+#   - ruta: dirección de un archivo o carpeta. Ejemplo: C:\Plataforma_Legal_Ag_IA\database.
+# ───────────────────────────────────────────────────────────
 import os
 
-# --- SECCION 1: RUTAS DE ARCHIVOS -------------
-# Obtenemos la ruta de la carpeta donde se encuentra este archivo Python
-# "_file_" representa el archivo actual y "os.path.dirname()"
-# devuelve unicamente la carpeta que lo contiene
-# Resultado: H:\Mi unidad\Plataforma_Lega\database
+# ── SECCIÓN 1: RUTAS DE ARCHIVOS ──────────────────────────────
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           Constante CARPETA_ACTUAL
+# Comentario técnico: Guarda la ruta de la carpeta donde está este archivo (la carpeta database).
+# Función técnica:    Es el punto de partida para calcular las demás rutas de la base de datos.
+# Rol arquitectónico: Dato base de la configuración: de aquí salen RUTA_BD y RUTA_SCHEMA.
+# Diccionario:
+#   - constante: dato escrito en MAYÚSCULAS que no debe cambiar mientras el programa corre.
+#   - __file__: variable especial de Python que contiene el nombre del archivo actual.
+#   - os.path.dirname(): quita el nombre del archivo y deja solo la carpeta que lo contiene.
+#   - Ejemplo: si el archivo es C:\Plataforma_Legal_Ag_IA\database\config.py, el resultado es C:\Plataforma_Legal_Ag_IA\database.
+#   - Observación: según cómo se ejecute el programa, esta ruta puede salir incompleta (relativa). Por eso, más abajo, CARPETA_RAIZ usa os.path.abspath.
+#   - CARPETA_ACTUAL: constante con la ruta de la carpeta database.
+#   - = (un signo igual): guarda el valor de la derecha en el nombre de la izquierda; no compara.
+#   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+#   - variable: nombre que guarda un dato para usarlo después.
+#   - ruta: dirección de un archivo o de una carpeta.
+# ───────────────────────────────────────────────────────────
 CARPETA_ACTUAL = os.path.dirname(__file__)
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           print(CARPETA_ACTUAL)
+# Comentario técnico: Escribe en la consola la ruta de la carpeta database.
+# Función técnica:    Mensaje de ayuda para el programador, útil para comprobar que la ruta es la esperada.
+# Rol arquitectónico: Apoyo de depuración. No es parte de la lógica del sistema.
+# Diccionario:
+#   - print: orden que escribe un texto en la consola.
+#   - consola: ventana de texto donde el programa muestra mensajes.
+#   - depurar: buscar y corregir errores en el programa, mirando qué valores tienen las variables.
+#   - Observación: este mensaje sale cuando el programa carga config.py por primera vez; los import siguientes de la misma ejecución no lo repiten.
+#   - CARPETA_ACTUAL: constante con la ruta de la carpeta database.
+#   - variable: nombre que guarda un dato para usarlo después.
+#   - constante: dato escrito en MAYÚSCULAS que no debe cambiar mientras el programa corre.
+#   - ruta: dirección de un archivo o de una carpeta.
+# ───────────────────────────────────────────────────────────
 print(CARPETA_ACTUAL)
 
-# Construimos la ruta completa de la base de datos
-# "os.path.join()" une partes de una ruta de forma segura
-# para que funcione correctamente en cualquier sistema operativo
-# Resultado: H:\Mi unidad\Plataforma_Legal\database\plataforma_legal.db
-RUTA_BD = os.path.join(CARPETA_ACTUAL, "plataforma_legal.db")
+# ───────────────────────────────────────────────────────────
+# Elemento:           Constante RUTA_BD
+# Comentario técnico: Guarda la ruta completa del archivo de la base de datos, llamado plataforma_legal.db.
+# Función técnica:    Indicarle al programa dónde está (o dónde se creará) la base de datos.
+# Rol arquitectónico: Constante de configuración que usa conexion.py para abrir la base de datos.
+# Diccionario:
+#   - os.path.join(): une partes de una ruta poniendo el separador correcto (\ en Windows, / en otros sistemas).
+#   - plataforma_legal.db: nombre del archivo de la base de datos SQLite.
+#   - SQLite: base de datos pequeña que vive dentro de un solo archivo.
+#   - Ejemplo de resultado: C:\Plataforma_Legal_Ag_IA\database\plataforma_legal.db.
+#   - RUTA_BD: constante con la ruta del archivo de la base de datos.
+#   - = (un signo igual): guarda el valor de la derecha en el nombre de la izquierda; no compara.
+#   - CARPETA_ACTUAL: constante con la ruta de la carpeta database.
+#   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+#   - constante: dato escrito en MAYÚSCULAS que no debe cambiar mientras el programa corre.
+#   - ruta: dirección de un archivo o de una carpeta.
+# ───────────────────────────────────────────────────────────
+RUTA_BD = os.path.join(CARPETA_ACTUAL, 'plataforma_legal.db')
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           print(RUTA_BD)
+# Comentario técnico: Escribe en la consola la ruta del archivo de la base de datos.
+# Función técnica:    Mensaje de ayuda para comprobar dónde está la base de datos.
+# Rol arquitectónico: Apoyo de depuración. No es parte de la lógica del sistema.
+# Diccionario:
+#   - print: orden que escribe un texto en la consola.
+#   - depurar: buscar y corregir errores en el programa.
+#   - RUTA_BD: constante con la ruta del archivo de la base de datos.
+#   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+#   - constante: dato escrito en MAYÚSCULAS que no debe cambiar mientras el programa corre.
+#   - ruta: dirección de un archivo o de una carpeta.
+#   - consola: ventana de texto donde el programa muestra mensajes.
+# ───────────────────────────────────────────────────────────
 print(RUTA_BD)
 
-# Creamos la ruta completa del archivo "schema.sql",
-# el cual normalmente contiene las instrucciones SQL
-# necesaria para crear las tablas y estructura de la base de datos
-# Resultado: H:\Mi unidad\Plataforma_Legal\database\schema.sql
-RUTA_SCHEMA = os.path.join(CARPETA_ACTUAL, "schema.sql")
-print (RUTA_SCHEMA)
+# ───────────────────────────────────────────────────────────
+# Elemento:           Constante RUTA_SCHEMA
+# Comentario técnico: Guarda la ruta completa del archivo schema.sql.
+# Función técnica:    Indicarle al programa dónde está el archivo con las órdenes que crean las tablas de la base de datos.
+# Rol arquitectónico: Constante de configuración que usa conexion.py al inicializar la base de datos.
+# Diccionario:
+#   - schema.sql: archivo de texto con órdenes SQL que describen y crean las tablas.
+#   - SQL: lenguaje con el que se le piden cosas a una base de datos.
+#   - tabla: como una hoja de Excel: filas (registros) y columnas (datos).
+#   - Ejemplo de resultado: C:\Plataforma_Legal_Ag_IA\database\schema.sql.
+#   - RUTA_SCHEMA: constante con la ruta del archivo schema.sql.
+#   - = (un signo igual): guarda el valor de la derecha en el nombre de la izquierda; no compara.
+#   - os: herramienta de Python para trabajar con el sistema operativo.
+#   - path: parte de os dedicada a las rutas.
+#   - join: en os.path, une partes de una ruta con el separador correcto.
+#   - CARPETA_ACTUAL: constante con la ruta de la carpeta database.
+#   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+#   - constante: dato escrito en MAYÚSCULAS que no debe cambiar mientras el programa corre.
+#   - ruta: dirección de un archivo o de una carpeta.
+# ───────────────────────────────────────────────────────────
+RUTA_SCHEMA = os.path.join(CARPETA_ACTUAL, 'schema.sql')
 
-# =================================================================
-# NOTA PARA EL APRENDIZ:
-# Centralizar estos datos evita errores de rutas al mover el proyecto de carpeta
-# =================================================================
+# ───────────────────────────────────────────────────────────
+# Elemento:           print(RUTA_SCHEMA)
+# Comentario técnico: Escribe en la consola la ruta del archivo schema.sql.
+# Función técnica:    Mensaje de ayuda para comprobar dónde está el archivo de estructura.
+# Rol arquitectónico: Apoyo de depuración. No es parte de la lógica del sistema.
+# Diccionario:
+#   - print: orden que escribe un texto en la consola.
+#   - Observación: aquí está escrito "print (" con un espacio antes del paréntesis; funciona igual que "print(".
+#   - RUTA_SCHEMA: constante con la ruta del archivo schema.sql.
+#   - constante: dato escrito en MAYÚSCULAS que no debe cambiar mientras el programa corre.
+#   - ruta: dirección de un archivo o de una carpeta.
+#   - consola: ventana de texto donde el programa muestra mensajes.
+# ───────────────────────────────────────────────────────────
+print (RUTA_SCHEMA)
 
 # ── SECCIÓN 2: RUTAS DE ALMACENAMIENTO DEL CATÁLOGO (INCREMENTO 4) ──
 

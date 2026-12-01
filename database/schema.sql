@@ -1,182 +1,190 @@
--- =======================================================================================
+-- ═══════════════════════════════════════════════════════════
 -- ARCHIVO:    schema.sql
--- FUNCION:    Scr ipt de creacion de la tabla de usuarios
--- PROYECTO:   PMV Plataforma Legal - SENA ADSO
--- VERSION:    1.0
--- =======================================================================================
+-- FUNCIÓN:    Script de creación de las tablas "usuarios" y "plantillas"
+-- PROYECTO:   PMV Plataforma Legalis — SENA ADSO
+-- VERSIÓN:    1.1 (Incremento 4 y comentarios en lenguaje sencillo)
+-- ═══════════════════════════════════════════════════════════
+--
+-- ¿Qué hace este archivo?
+-- Es el "plano" de la base de datos. Cuando la aplicación arranca, conexion.py
+-- lee este archivo y ejecuta las órdenes que contiene para crear las tablas.
+-- Como cada tabla usa IF NOT EXISTS, se puede ejecutar muchas veces sin error:
+-- si la tabla ya existe, no se toca ni se borran sus datos.
+--
+-- Cuidado con esto:
+-- IF NOT EXISTS solo evita crear una tabla que ya existe; NO la modifica. Si el archivo
+-- plataforma_legal.db ya existe con una versión anterior de una tabla, los cambios que se
+-- escriban aquí (una columna nueva, por ejemplo) no se aplican a esa tabla. Para que se
+-- apliquen hay que migrar la tabla (cambiar su estructura conservando los datos) o borrar el
+-- archivo .db y dejar que se cree de nuevo (en ese caso se pierden los datos guardados).
+--
+-- Palabras que se repiten en este archivo:
+--   - SQL: lenguaje con el que se le piden cosas a una base de datos.
+--   - tabla: como una hoja de Excel: tiene columnas (los datos) y filas (los registros).
+--   - columna (campo): un dato de la tabla. Ejemplo: nombre_completo.
+--   - fila (registro): un elemento guardado. Ejemplo: un usuario completo.
+--   - tipo de dato: qué clase de dato guarda una columna (TEXT = texto, INTEGER = número entero).
+--   - restricción: regla que la base de datos obliga a cumplir.
+--   - Los comentarios en SQL empiezan con dos guiones (--). La base de datos los ignora.
+-- ═══════════════════════════════════════════════════════════
 
---
--- Elemento: Sentencia de creacion de tabla "usuarios"
---
--- Comentario Tecnico:
-    -- Instruccion que crea la tabla "usuarios" en la base de datos
-    -- Sila tabla ya existe, no la vuelve a crear (evita errores)
---
--- Funcion Tecnica:
-    -- Define una estructura para guardar informacion de usuarios
-    -- Verifica si la tabla existe antes de crearla
---
--- Rol Arquitectonico:
-    -- Base de almacenamiento de datos de usuarios dentro del sistema
---
+-- ───────────────────────────────────────────────────────────
+-- Elemento:           Sentencia de creación de la tabla "usuarios"
+-- Comentario técnico: Crea la tabla "usuarios" si todavía no existe.
+-- Función técnica:    Definir dónde y cómo se guardan los datos de las personas que usan el sistema (administradores y clientes).
+-- Rol arquitectónico: Base de almacenamiento de los usuarios; es la tabla a la que apunta la tabla "plantillas".
 -- Diccionario:
-    -- - CREATE TABLE: comando para crear una tabla
-    -- - IF NOT EXISTS: evita crear la tabla si ya esta creada
-    -- - usuarios: nombre de la tabla donde se guardan los datos
---
+--   - CREATE TABLE: orden SQL que crea una tabla nueva.
+--   - IF NOT EXISTS: "solo si no existe"; evita un error cuando la tabla ya fue creada antes.
+--   - usuarios: nombre de la tabla.
+--   - La lista de columnas va entre paréntesis y separada por comas.
+--   - ( ) (paréntesis): agrupan lo que pertenece a una misma orden o definición.
+--   - SQL: lenguaje con el que se le piden cosas al sistema que guarda la información.
+--   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+--   - plantilla: documento legal que se ofrece en el catálogo, con sus datos, su archivo Word y su portada.
+--   - Administrador: usuario con permiso para gestionar el catálogo.
+-- ───────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS usuarios (
 
-    --
-    -- Elemento: Campo "id" de la tabla usuarios
-    --
-    -- Comentario Tecnico:
-        --Columna que identifica de forma unica a cada usuario
-        -- Su valor se genera automaticamente y aumenta con cada nuevo registro
-    --
-    -- Funcion Tecnica:
-        --Asignar un identificador unico a cada registro
-        -- Evitar duplicados y permetir busquedas precisas
-    --
-    -- Rol Arquitectonico: Clave principal de la tabla (identificador unico del sistema)
-    --
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           Columna "id" de la tabla usuarios
+    -- Comentario técnico: Número que identifica de forma única a cada usuario.
+    -- Función técnica:    La base de datos lo pone sola y lo aumenta con cada usuario nuevo (1, 2, 3...); nunca se repite.
+    -- Rol arquitectónico: Clave principal de la tabla.
     -- Diccionario:
-        -- - INTEGER: tipo de dato numerico
-        -- - PRIMARY KEY: indica que es el identificador unico
-        -- - AUTOINCREMENT: genera automaticamente el siguiente numero
-    --
+    --   - INTEGER: tipo de dato número entero (sin decimales).
+    --   - PRIMARY KEY: clave principal; identifica a cada fila como una cédula.
+    --   - AUTOINCREMENT: la base de datos genera sola el siguiente número.
+    --   - , (coma): separa esta definición de la siguiente.
+    --   - id: nombre de la columna que se define en esta línea.
+    --   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+    --   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    --   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+    --   - fila: renglón de un cuadro de información; reúne los datos de un solo elemento.
+    --   - clave principal: dato que identifica a cada elemento guardado sin repetirse.
+    -- ───────────────────────────────────────────────────────────
     id INTEGER PRIMARY KEY AUTOINCREMENT,
 
-    --
-    -- Elemento: Campo "nombre_completo" de la tabla usuarios
-    --
-    -- Comenario Tecnico:
-        -- Columna que almacena el nombre completo del usuario en formato texto
-        -- Es un campo obligatorio, no puede quedar vacio
-    --
-    -- Funcion Tecnica: Guardar el nombre del usuario para su identificacion dentro del
-    -- sistema
-    --
-    -- Rol arquitectonico: Dato basico de identificacion del usuario
-    --
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           Columna "nombre_completo" de la tabla usuarios
+    -- Comentario técnico: Texto con el nombre completo del usuario.
+    -- Función técnica:    Guardar el nombre con el que se identifica a la persona en el sistema. No se puede dejar vacío.
+    -- Rol arquitectónico: Dato básico de identificación del usuario.
     -- Diccionario:
-        -- - TEXT: tipo de dato para texto
-        -- - NOT NULL: obliga a que el campo tenga un valor
-    --
+    --   - TEXT: tipo de dato texto.
+    --   - NOT NULL: obliga a que la columna tenga siempre un valor; no se acepta "nada".
+    --   - , (coma): separa esta definición de la siguiente.
+    --   - nombre_completo: nombre de la columna que se define en esta línea.
+    --   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    --   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+    -- ───────────────────────────────────────────────────────────
     nombre_completo TEXT NOT NULL,
 
-    --
-    -- Elemento: Campo "correo_electronico" de la tabla usuarios
-    --
-    -- Comentario Tecnico:
-        -- Columna que almacena el correo electronico del usuario en formato texto
-        -- Es obligatorio y no permite valores repetidos
-    --
-    -- Funcion Tecnica:
-        -- Guardar el correo del usuario como daro de contacto y acceso
-        -- Evitar que esxistan usuarios con el mismo correo
-    --
-    -- Rol arquitectonico: Identificador logico del usuario dentro del sistema (login)
-    --
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           Columna "correo_electronico" de la tabla usuarios
+    -- Comentario técnico: Texto con el correo del usuario; es obligatorio y no se puede repetir.
+    -- Función técnica:    Guardar el correo con el que el usuario ingresa y evitar dos cuentas con el mismo correo.
+    -- Rol arquitectónico: Identificador del usuario para iniciar sesión.
     -- Diccionario:
-        -- - TEXT: Tipo de dato para texto
-        -- - NOT NULL: obliga a que el campo tenga un valor
-        -- - UNIQUE: no permite valores duplicados
+    --   - TEXT: tipo de dato texto.
+    --   - NOT NULL: obliga a que la columna tenga siempre un valor.
+    --   - UNIQUE: no permite dos filas con el mismo valor en esta columna.
+    --   - Observación: UNIQUE distingue mayúsculas de minúsculas ("ana@mail.com" y "ANA@MAIL.COM" serían dos correos distintos). Por eso las rutas de registro e ingreso pasan el correo a MAYÚSCULAS antes de usarlo.
+    --   - , (coma): separa esta definición de la siguiente.
+    --   - correo_electronico: nombre de la columna que se define en esta línea.
+    --   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    --   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+    --   - fila: renglón de un cuadro de información; reúne los datos de un solo elemento.
+    --   - registro: datos guardados de un solo elemento.
+    --   - ruta de registro e ingreso: parte del programa que atiende los formularios de registro y de inicio de sesión.
+    -- ───────────────────────────────────────────────────────────
     correo_electronico TEXT NOT NULL UNIQUE,
 
-    --
-    -- Elemento: Campo "contraseña_hash" de la tabla usuarios
-    --
-    -- Comentario Tecnico:
-        -- Columnaque almacena la contraseña del usuario en formato cifrado (hash)
-        -- Es un campo obligatorio
-    --
-    -- Funcion Tecnica:
-        -- Guardar de forma segura la contraseña del usuario
-        -- Permitir validar el acceso sin guardar la contraseña original
-    --
-    -- Rol arquitectonico: Mecanismo de autentificacion del sistema
-    --
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           Columna "contrasena_hash" de la tabla usuarios
+    -- Comentario técnico: Texto con el hash de la contraseña; es obligatorio.
+    -- Función técnica:    Guardar la contraseña de forma segura: la original nunca se guarda, y aun así se puede comprobar si una contraseña escrita es la correcta.
+    -- Rol arquitectónico: Mecanismo de autenticación del sistema.
     -- Diccionario:
-        -- - TEXT: tipo de dato para texto
-        -- - NOT NULL: obliga a que el campo tenga un valor
-        -- - hash: resultado de transformar la contraseña en un valor irreconocible
-    --
+    --   - TEXT: tipo de dato texto.
+    --   - NOT NULL: obliga a que la columna tenga siempre un valor.
+    --   - hash: texto calculado a partir de la contraseña, del cual no se puede recuperar la original.
+    --   - autenticación: comprobar que alguien es quien dice ser.
+    --   - , (coma): separa esta definición de la siguiente.
+    --   - contrasena_hash: nombre de la columna que se define en esta línea.
+    --   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    --   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+    -- ───────────────────────────────────────────────────────────
     contrasena_hash TEXT NOT NULL,
 
-    --
-    -- Elemento: Campo "rol" de la tabla usuarios
-    --
-    -- Comentario tecnico:
-        -- Columna que indica el tipo de usuario dentro del sistema
-        -- Es obligatoria y, si no se especifica, toma por defecto el valor "Cliente"
-    --
-    -- Funcion tecnica: Definir que tipo de usuario es y que puede hacer dentro del sistema
-    --
-    -- Rol Arquitectonico: Control de acceso y permisos (define niveles dentro del sistema)
-    --
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           Columna "rol" de la tabla usuarios
+    -- Comentario técnico: Texto con el tipo de usuario; si no se indica, vale 'CLIENTE'.
+    -- Función técnica:    Definir qué puede hacer el usuario: ADMINISTRADOR gestiona el catálogo y CLIENTE usa la plataforma.
+    -- Rol arquitectónico: Control de permisos del sistema.
     -- Diccionario:
-        -- - TEXT: tipo de dato para texto
-        -- - NOT NULL: obliga a que el campo tenga un valor
-        -- - DEFAULT: asigna un valor automatico si no se envia uno
-        -- - Cliente: rol basico por defecto
-    --
-    rol TEXT NOT NULL DEFAULT "Cliente",
+    --   - TEXT: tipo de dato texto.
+    --   - NOT NULL: obliga a que la columna tenga siempre un valor.
+    --   - DEFAULT 'CLIENTE': si al guardar no se envía un rol, la base de datos pone 'CLIENTE'.
+    --   - permiso: lo que se le deja hacer a un usuario.
+    --   - , (coma): separa esta definición de la siguiente.
+    --   - rol: nombre de la columna que se define en esta línea.
+    --   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+    --   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    --   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+    --   - catálogo: conjunto de plantillas que el sistema administra y muestra.
+    --   - Administrador: usuario con permiso para gestionar el catálogo.
+    -- ───────────────────────────────────────────────────────────
+    rol TEXT NOT NULL DEFAULT 'CLIENTE',
 
-    --
-    -- Elemento: Campo "estado" de la tabla usuarios
-    --
-    -- Comentario tecnico:
-        -- Columna que indica la situacion actual del usuario dentro del sistema
-        -- Es obligatoria y, por defecto, se asigna como "Activo"
-    --
-    -- Funcion tecnica: Permitir activar o desactivar usuarios sin eliminarlos de la base de -- datoa
-    --
-    -- Rol Arquitectonico: Contorl de disponibilidad del usuario en el sistema
-    --
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           Columna "estado" de la tabla usuarios
+    -- Comentario técnico: Texto con la situación del usuario; si no se indica, vale 'ACTIVO'.
+    -- Función técnica:    Permitir desactivar a un usuario sin borrarlo de la base de datos.
+    -- Rol arquitectónico: Control de disponibilidad del usuario.
     -- Diccionario:
-        -- - TEXT: tipo de dato para texto
-        -- - NOT NULL: obliga a qu el campo tenga un valor
-        -- - DEFAULT: asigna un valor automatico si no se envia uno
-        -- - Activo: usuario habilitado para usar el sistema
-    --
-    estado TEXT NOT NULL DEFAULT "Activo",
+    --   - TEXT: tipo de dato texto.
+    --   - NOT NULL: obliga a que la columna tenga siempre un valor.
+    --   - DEFAULT 'ACTIVO': si al guardar no se envía un estado, la base de datos pone 'ACTIVO'.
+    --   - ACTIVO: el usuario puede ingresar al sistema.
+    --   - , (coma): separa esta definición de la siguiente.
+    --   - estado: nombre de la columna que se define en esta línea.
+    --   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+    --   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    --   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+    -- ───────────────────────────────────────────────────────────
+    estado TEXT NOT NULL DEFAULT 'ACTIVO',
 
-    --
-    -- Elemento:
-    -- Campo "aceptacion terminos" de la tabla usuarios
-    --
-    -- Comentario tecnico:
-        -- Columna que indica si el usuario acepto los terminos y condiciones
-        -- Se guarda como un valor numerico (0 = no, 1 = si)
-        -- Es un campo obligatorio
-    --
-    -- Funcion Tecnica: Rgistrar si el usuario dio su aceptacion antes de usuar el sistema
-    --
-    -- Rol arquitectonico: Control de cumplimiento (verifica que el usuario acepto
-    -- condiciones antes de acceder)
-    --
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           Columna "aceptacion_terminos" de la tabla usuarios
+    -- Comentario técnico: Número que indica si el usuario aceptó los términos y condiciones: 0 = no, 1 = sí; es obligatorio.
+    -- Función técnica:    Dejar constancia de que el usuario aceptó las condiciones antes de usar el sistema. El Modelo Usuario guarda 1 al registrar.
+    -- Rol arquitectónico: Control de cumplimiento legal.
     -- Diccionario:
-        -- - INTEGER: tipo de dato numerico
-        -- - NOT NULL: obliga a que el campo tenga un valor
-        -- - 0: no acepto
-        -- - 1: acpeto
-        --
-        aceptacion_terminos INTEGER NOT NULL
+    --   - INTEGER: tipo de dato número entero.
+    --   - NOT NULL: obliga a que la columna tenga siempre un valor.
+    --   - 0 / 1: forma de guardar "no" y "sí" con números.
+    --   - Observación: esta es la última columna; por eso no lleva coma al final.
+    --   - aceptacion_terminos: nombre de la columna que se define en esta línea.
+    --   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+    --   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+    --   - Modelo: parte del programa que maneja los datos y las reglas del negocio.
+    -- ───────────────────────────────────────────────────────────
+    aceptacion_terminos INTEGER NOT NULL
 
---
--- Elemento: Cierre de la sentencia de creacion de tabla
---
--- Comentario tecnico: Indica el final de la definicion de la tabla en la base de datos
---
--- Funcion Tecnica: Finalizar correctamente la instruccion CREATE TABLE para que sea
--- ejecutada sin errores
---
--- Rol arquitectonico: Delimitador de la estructura de la tbla dentro del sistema
---
+-- ───────────────────────────────────────────────────────────
+-- Elemento:           Cierre de la sentencia de creación de la tabla "usuarios"
+-- Comentario técnico: El paréntesis ")" cierra la lista de columnas y el punto y coma ";" termina la orden.
+-- Función técnica:    Indicarle a la base de datos que la definición de la tabla ya terminó.
+-- Rol arquitectónico: Delimitador de la estructura de la tabla.
 -- Diccionario:
-    -- - ): cierra la definicion de columnas
-    -- - ;: finaliza la instruccion SQL
---
+--   - ): cierra la lista de columnas.
+--   - ;: marca el final de una orden SQL; sin él, la base de datos no sabe dónde termina.
+--   - SQL: lenguaje con el que se le piden cosas al sistema que guarda la información.
+--   - base de datos: lugar organizado, como un archivador, donde se guarda la información.
+--   - tabla: cuadro de información organizado en renglones y encabezados, como una hoja de cálculo.
+--   - columna: cada encabezado de un cuadro de información, como nombre o precio.
+-- ───────────────────────────────────────────────────────────
 );
 
 -- >>> INICIO ADENDO INCREMENTO 4 — CU-04 Gestionar catálogo

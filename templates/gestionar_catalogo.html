@@ -1,0 +1,274 @@
+{# ═══════════════════════════════════════════════════════════
+   ARCHIVO:    gestionar_catalogo.html
+   FUNCIÓN:    Vista del listado y de la ventana de registro y edición del catálogo (CU-04)
+   PROYECTO:   PMV Plataforma Legalis — SENA ADSO
+   VERSIÓN:    1.6 (Incremento 4, comentado en lenguaje sencillo para aprendizaje)
+   ═══════════════════════════════════════════════════════════ #}
+
+{% extends 'base.html' %}
+
+{% block titulo_pestana %}Gestionar catálogo{% endblock %}
+
+{% block estilos_adicionales %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/registro.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/catalogo.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<section class="contenedor-catalogo">
+
+    {# Barra de título y botón Nueva plantilla #}
+    <div class="barra-titulo-catalogo">
+        <h1 class="titulo-catalogo">Gestionar catálogo</h1>
+        <button type="button" id="boton-nueva-plantilla" class="boton-primario">Nueva plantilla</button>
+    </div>
+
+    {# Zona de avisos #}
+    <div class="zona-avisos-catalogo">
+        {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
+            {% if categoria == 'exito' %}
+                <div class="mensaje-exito">{{ mensaje }}</div>
+            {% else %}
+                <div class="mensaje-excepcion">{{ mensaje }}</div>
+            {% endif %}
+        {% endfor %}
+
+        {% if error_listado %}
+            <div class="mensaje-excepcion">{{ error_listado }}</div>
+        {% endif %}
+    </div>
+
+    {# Formulario de filtros #}
+    <form method="get" action="{{ url_for('catalogo.listado') }}" class="filtros-catalogo">
+        <div class="grupo-filtro">
+            <label for="filtro-nombre" class="etiqueta-campo">Nombre</label>
+            <input type="text" id="filtro-nombre" name="nombre" class="input-campo" value="{{ filtros.nombre }}">
+        </div>
+
+        <div class="grupo-filtro">
+            <label for="filtro-categoria" class="etiqueta-campo">Categoría</label>
+            <select id="filtro-categoria" name="categoria" class="input-campo">
+                <option value="" {% if not filtros.categoria %}selected{% endif %}>Todas</option>
+                {% for cat in categorias %}
+                    <option value="{{ cat }}" {% if filtros.categoria == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="grupo-filtro">
+            <label for="filtro-estado" class="etiqueta-campo">Estado</label>
+            <select id="filtro-estado" name="estado" class="input-campo">
+                <option value="" {% if not filtros.estado %}selected{% endif %}>Todos</option>
+                {% for est in estados %}
+                    <option value="{{ est }}" {% if filtros.estado == est %}selected{% endif %}>{{ est }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="acciones-filtros">
+            <button type="submit" class="boton-primario">Filtrar</button>
+            <a href="{{ url_for('catalogo.listado') }}" class="boton-secundario">Limpiar filtros</a>
+        </div>
+    </form>
+
+    {# Zona de resultados #}
+    {% if error_listado %}
+        {# Prioridad 1: Si hay error en el listado, no se dibuja tabla ni mensaje de vacío #}
+    {% elif not plantillas and not hay_filtros %}
+        {# Prioridad 2: Listado vacío sin filtros activos #}
+        <p class="mensaje-vacio">Aún no hay plantillas registradas. Pulse "Nueva plantilla" para agregar la primera</p>
+    {% elif not plantillas and hay_filtros %}
+        {# Prioridad 3: Listado vacío con filtros activos aplicados #}
+        <p class="mensaje-vacio">No se encontraron plantillas con los filtros indicados</p>
+    {% else %}
+        {# Prioridad 4: Tabla con las plantillas recuperadas #}
+        <div class="caja-tabla">
+            <table class="tabla-catalogo">
+                <thead>
+                    <tr>
+                        <th scope="col">Portada</th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col" class="celda-centro">Versión</th>
+                        <th scope="col">Categoría</th>
+                        <th scope="col">Precio</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col" class="celda-centro">Fecha de registro</th>
+                        <th scope="col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {# Ciclo de filas: una fila por cada plantilla #}
+                    {% for fila in plantillas %}
+                        <tr>
+                            {# Columna 1: Portada #}
+                            <td data-label="Portada">
+                                {% if fila.portada_existe %}
+                                    <img class="miniatura-portada" width="54" height="72" src="{{ url_for('static', filename='plantillas/' ~ fila.portada) }}" alt="Portada de {{ fila.nombre }}">
+                                {% else %}
+                                    <span class="sin-portada">Sin portada</span>
+                                {% endif %}
+                            </td>
+
+                            {# Columna 2: Nombre #}
+                            <td data-label="Nombre">{{ fila.nombre }}</td>
+
+                            {# Columna 3: Versión #}
+                            <td data-label="Versión" class="celda-centro">{{ fila.version }}</td>
+
+                            {# Columna 4: Categoría #}
+                            <td data-label="Categoría">{{ fila.categoria }}</td>
+
+                            {# Columna 5: Precio #}
+                            <td data-label="Precio" class="celda-precio">{{ fila.precio_texto }}</td>
+
+                            {# Columna 6: Estado #}
+                            <td data-label="Estado">
+                                {% if fila.estado == 'ACTIVO' %}
+                                    <span class="indicador-estado indicador-activo">{{ fila.estado }}</span>
+                                {% else %}
+                                    <span class="indicador-estado indicador-inactivo">{{ fila.estado }}</span>
+                                {% endif %}
+                            </td>
+
+                            {# Columna 7: Fecha de registro #}
+                            <td data-label="Fecha de registro" class="celda-centro">{{ fila.fecha_texto }}</td>
+
+                            {# Columna 8: Acciones #}
+                            <td data-label="Acciones" class="celda-acciones">
+                                <div class="grupo-acciones">
+                                    <a href="{{ url_for('catalogo.abrir_edicion', id_texto=fila.id) }}" class="boton-fila">Editar</a>
+                                    <form method="post" action="{{ url_for('catalogo.cambiar_estado', id_texto=fila.id) }}" class="formulario-en-linea">
+                                        <button type="submit" class="boton-fila">{% if fila.estado == 'ACTIVO' %}Inactivar{% else %}Activar{% endif %}</button>
+                                    </form>
+                                    <button type="button" class="boton-fila boton-deshabilitado" aria-disabled="true" title="Disponible en el incremento de compras">Eliminar</button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {# Ventana emergente de registro y edición #}
+    <dialog id="ventana-plantilla" class="ventana-plantilla" aria-labelledby="titulo-ventana"{% if popup %} data-abrir-al-cargar="si"{% endif %}>
+
+        {# Encabezado de la ventana #}
+        <div class="encabezado-ventana">
+            <h2 id="titulo-ventana" class="titulo-ventana">{% if popup == 'editar' %}Editar plantilla{% else %}Nueva plantilla{% endif %}</h2>
+            <a id="enlace-cerrar-ventana" class="cerrar-ventana" aria-label="Cerrar la ventana y volver al listado" href="{{ url_for('catalogo.listado') }}">X</a>
+        </div>
+
+        {# Error general del servidor #}
+        <div id="error-servidor" class="mensaje-excepcion error-servidor">{{ errores.get('servidor', '') }}</div>
+
+        {# Formulario de registro y edición #}
+        <form id="formulario-plantilla" method="post" enctype="multipart/form-data" novalidate data-modo="{% if popup == 'editar' %}editar{% else %}nueva{% endif %}" action="{% if popup == 'editar' %}{{ url_for('catalogo.guardar_edicion', id_texto=edicion.id) }}{% else %}{{ url_for('catalogo.registrar') }}{% endif %}">
+
+            {# Campo 1: Nombre #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-nombre">Nombre *</label>
+                <input type="text" id="campo-nombre" name="nombre" class="input-campo{% if errores.get('nombre') %} input-error{% endif %}" maxlength="100" placeholder="Ej: Tutela por derecho a la salud" value="{{ datos.get('nombre', '') }}" aria-describedby="error-nombre">
+                <p id="error-nombre" class="error-campo error-campo-visible">{{ errores.get('nombre', '') }}</p>
+            </div>
+
+            {# Campo 2: Versión #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-version">Versión *</label>
+                <input type="text" id="campo-version" name="version" class="input-campo{% if errores.get('version') %} input-error{% endif %}" maxlength="5" placeholder="Ej: 1.0" value="{{ datos.get('version', '') }}" aria-describedby="error-version">
+                <p id="error-version" class="error-campo error-campo-visible">{{ errores.get('version', '') }}</p>
+            </div>
+
+            {# Campo 3: Categoría #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-categoria">Categoría *</label>
+                <select id="campo-categoria" name="categoria" class="input-campo{% if errores.get('categoria') %} input-error{% endif %}" aria-describedby="error-categoria">
+                    <option value="">Seleccione una categoría</option>
+                    {% for cat in categorias %}
+                        <option value="{{ cat }}" {% if datos.get('categoria', '') == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+                <p id="error-categoria" class="error-campo error-campo-visible">{{ errores.get('categoria', '') }}</p>
+            </div>
+
+            {# Campo 4: Estado #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-estado">Estado *</label>
+                <select id="campo-estado" name="estado" class="input-campo{% if errores.get('estado') %} input-error{% endif %}" aria-describedby="error-estado">
+                    <option value="">Seleccione un estado</option>
+                    {% for est in estados %}
+                        <option value="{{ est }}" {% if datos.get('estado', '') == est %}selected{% endif %}>{{ est }}</option>
+                    {% endfor %}
+                </select>
+                <p id="error-estado" class="error-campo error-campo-visible">{{ errores.get('estado', '') }}</p>
+            </div>
+
+            {# Campo 5: Precio #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-precio">Precio *</label>
+                <input type="text" inputmode="numeric" id="campo-precio" name="precio" class="input-campo{% if errores.get('precio') %} input-error{% endif %}" placeholder="Ej: 25000" value="{{ datos.get('precio', '') }}" aria-describedby="error-precio">
+                <p id="error-precio" class="error-campo error-campo-visible">{{ errores.get('precio', '') }}</p>
+            </div>
+
+            {# Campo 6: Descripción #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-descripcion">Descripción *</label>
+                <textarea id="campo-descripcion" name="descripcion" class="input-campo{% if errores.get('descripcion') %} input-error{% endif %}" maxlength="500" rows="5" placeholder="Ej: Plantilla para solicitar la protección del derecho a la salud ante la EPS" aria-describedby="error-descripcion">{{ datos.get('descripcion', '') }}</textarea>
+                <p id="error-descripcion" class="error-campo error-campo-visible">{{ errores.get('descripcion', '') }}</p>
+            </div>
+
+            {# Campo 7: Archivo Word #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-archivo-word">Archivo Word{% if popup != 'editar' %} *{% endif %}</label>
+                {% if popup == 'editar' %}
+                    <p class="archivo-actual">Archivo Word actual: cargado</p>
+                {% endif %}
+                <input type="file" id="campo-archivo-word" name="archivo_word" class="input-campo{% if errores.get('archivo_word') %} input-error{% endif %}" accept=".docx" aria-describedby="error-archivo-word">
+                <p class="ayuda-archivo">Formato permitido: .docx. Tamaño máximo: 5 MB</p>
+                {% if popup == 'editar' %}
+                    <p class="ayuda-archivo">Si no selecciona un archivo, se conserva el actual</p>
+                {% endif %}
+                <p id="aviso-archivo-word" class="aviso-archivo">{{ aviso_archivo or '' }}</p>
+                <p id="error-archivo-word" class="error-campo error-campo-visible">{{ errores.get('archivo_word', '') }}</p>
+            </div>
+
+            {# Campo 8: Portada #}
+            <div class="grupo-campo">
+                <label class="etiqueta-campo" for="campo-portada">Portada{% if popup != 'editar' %} *{% endif %}</label>
+                {% if popup == 'editar' %}
+                    <div class="archivo-actual">
+                        <span>Portada actual: cargada</span>
+                        {% for fila in plantillas %}
+                            {% if fila.id|string == edicion.id|string and fila.portada_existe %}
+                                <img class="miniatura-portada" width="54" height="72" src="{{ url_for('static', filename='plantillas/' ~ fila.portada) }}" alt="Portada actual">
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <input type="file" id="campo-portada" name="portada" class="input-campo{% if errores.get('portada') %} input-error{% endif %}" accept=".jpg,.jpeg,.png" aria-describedby="error-portada">
+                <p class="ayuda-archivo">Formatos permitidos: JPG o PNG. Proporción recomendada: 3:4. Tamaño máximo: 2 MB</p>
+                {% if popup == 'editar' %}
+                    <p class="ayuda-archivo">Si no selecciona un archivo, se conserva el actual</p>
+                {% endif %}
+                <p id="aviso-portada" class="aviso-archivo">{{ aviso_archivo or '' }}</p>
+                <p id="error-portada" class="error-campo error-campo-visible">{{ errores.get('portada', '') }}</p>
+            </div>
+
+            {# Botones de la ventana #}
+            <div class="acciones-ventana">
+                <a id="enlace-cancelar" class="boton-secundario" href="{{ url_for('catalogo.listado') }}">Cancelar</a>
+                <button type="submit" class="boton-primario">Guardar</button>
+            </div>
+
+        </form>
+
+    </dialog>
+
+    {# Script catalogo_ventana.js #}
+    <script src="{{ url_for('static', filename='js/catalogo_ventana.js') }}"></script>
+
+    {# Script catalogo_validaciones.js #}
+    <script src="{{ url_for('static', filename='js/catalogo_validaciones.js') }}"></script>
+
+</section>
+{% endblock %}
