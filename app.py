@@ -68,6 +68,24 @@ app.secret_key = 'Legalis@SENA@2026#PMV'
 with app.app_context() :
     inicializar_bd()
 
+# >>> INICIO ADENDO INCREMENTO 4 — CU-04 Gestionar catálogo (Controlador)
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           from controllers.catalogo import catalogo_bp y app.register_blueprint(catalogo_bp)
+# Comentario técnico: Trae el grupo de rutas del catálogo y lo conecta a la aplicación.
+# Función técnica:    Activar las rutas /gestionar-catalogo/... definidas en controllers/catalogo.py.
+# Rol arquitectónico: Une la aplicación con el Controlador del CU-04 (Gestionar catálogo).
+# Diccionario:
+#   - Blueprint: grupo de rutas que se arma en un archivo aparte y luego se conecta a la aplicación principal.
+#   - catalogo_bp: variable que guarda ese grupo.
+#   - register_blueprint: orden de Flask que conecta el grupo a la aplicación.
+#   - CU-04: caso de uso 4, una tarea que el sistema permite hacer.
+#   - Observación: se conecta después de preparar la base de datos.
+# ───────────────────────────────────────────────────────────
+from controllers.catalogo import catalogo_bp
+app.register_blueprint(catalogo_bp)
+# <<< FIN ADENDO INCREMENTO 4
+
 # ================================================================
 # RUTAS - INCREMENTO: REGISTRAR CLIENTE
 # ================================================================
