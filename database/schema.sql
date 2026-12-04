@@ -487,3 +487,102 @@ CREATE TABLE IF NOT EXISTS plantillas (
 );
 
 -- <<< FIN ADENDO INCREMENTO 4
+
+
+-- # >>> INICIO ADENDO INCREMENTO CU-07
+-- ───────────────────────────────────────────────────────────
+-- Elemento:           CREATE TABLE IF NOT EXISTS compras
+-- Comentario técnico: Crea la tabla compras si todavía no existe en la base de datos SQLite.
+-- Función técnica:    Almacena el registro de cada compra realizada por un usuario sobre una plantilla legal.
+-- Rol arquitectónico: Entidad transaccional del Incremento CU-07 (Comprar documento) en la capa de datos.
+-- Diccionario:
+--   - CREATE TABLE IF NOT EXISTS: orden SQL que crea una tabla únicamente si no existe previamente.
+--   - compras: nombre de la tabla que guarda las compras de plantillas.
+-- ───────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS compras (
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           id INTEGER PRIMARY KEY AUTOINCREMENT
+    -- Comentario técnico: Columna identificadora única de cada compra registrada.
+    -- Función técnica:    Asigna automáticamente un número entero consecutivo como clave primaria.
+    -- Rol arquitectónico: Clave primaria de la tabla compras.
+    -- Diccionario:
+    --   - PRIMARY KEY: clave principal que identifica de forma única cada fila.
+    --   - AUTOINCREMENT: SQLite genera el siguiente número entero de manera automática.
+    -- ───────────────────────────────────────────────────────────
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           usuario_id INTEGER NOT NULL
+    -- Comentario técnico: Guarda el identificador del usuario que realiza la compra.
+    -- Función técnica:    Relaciona cada compra con una fila existente en la tabla usuarios.
+    -- Rol arquitectónico: Clave foránea hacia usuarios(id) en el modelo relacional.
+    -- Diccionario:
+    --   - INTEGER: tipo de dato numérico entero.
+    --   - NOT NULL: prohíbe dejar este campo vacío.
+    -- ───────────────────────────────────────────────────────────
+    usuario_id INTEGER NOT NULL,
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           plantilla_id INTEGER NOT NULL
+    -- Comentario técnico: Guarda el identificador de la plantilla adquirida en la compra.
+    -- Función técnica:    Relaciona cada compra con una fila existente en la tabla plantillas.
+    -- Rol arquitectónico: Clave foránea hacia plantillas(id) en el modelo relacional.
+    -- Diccionario:
+    --   - INTEGER: tipo de dato numérico entero.
+    --   - NOT NULL: prohíbe dejar este campo vacío.
+    -- ───────────────────────────────────────────────────────────
+    plantilla_id INTEGER NOT NULL,
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           precio_pagado REAL NOT NULL
+    -- Comentario técnico: Registra el valor monetario pagado por la plantilla en el momento de la compra.
+    -- Función técnica:    Conserva el precio histórico de la transacción como número decimal.
+    -- Rol arquitectónico: Dato financiero de respaldo en la tabla compras.
+    -- Diccionario:
+    --   - REAL: tipo de dato numérico con decimales en SQLite.
+    -- ───────────────────────────────────────────────────────────
+    precio_pagado REAL NOT NULL,
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           fecha_compra TEXT DEFAULT (datetime('now','localtime'))
+    -- Comentario técnico: Guarda la fecha y hora exacta en que se registró la compra.
+    -- Función técnica:    Asigna automáticamente la fecha y hora local del servidor si no se envía manualmente.
+    -- Rol arquitectónico: Dato de trazabilidad temporal de la compra.
+    -- Diccionario:
+    --   - TEXT: tipo de dato para cadenas de texto.
+    --   - DEFAULT (datetime('now','localtime')): valor predeterminado generado por SQLite con la hora local actual.
+    -- ───────────────────────────────────────────────────────────
+    fecha_compra TEXT DEFAULT (datetime('now','localtime')),
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    -- Comentario técnico: Declara la clave foránea que enlaza usuario_id con la tabla usuarios.
+    -- Función técnica:    Impide registrar una compra para un usuario que no existe en usuarios(id).
+    -- Rol arquitectónico: Integridad referencial entre compras y usuarios.
+    -- Diccionario:
+    --   - FOREIGN KEY: restricción que exige que el valor exista en la tabla referenciada.
+    -- ───────────────────────────────────────────────────────────
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           FOREIGN KEY (plantilla_id) REFERENCES plantillas(id)
+    -- Comentario técnico: Declara la clave foránea que enlaza plantilla_id con la tabla plantillas.
+    -- Función técnica:    Impide registrar una compra para una plantilla que no existe en plantillas(id).
+    -- Rol arquitectónico: Integridad referencial entre compras y plantillas.
+    -- Diccionario:
+    --   - REFERENCES: indica la tabla y columna destino de la clave foránea.
+    -- ───────────────────────────────────────────────────────────
+    FOREIGN KEY (plantilla_id) REFERENCES plantillas(id),
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           UNIQUE(usuario_id, plantilla_id)
+    -- Comentario técnico: Restricción compuesta que impide duplicar el par usuario_id y plantilla_id.
+    -- Función técnica:    Evita que un mismo usuario compre dos veces la misma plantilla, permitiendo adquirir otras diferentes.
+    -- Rol arquitectónico: Regla de unicidad de negocio en la capa de datos (CU-07).
+    -- Diccionario:
+    --   - UNIQUE(col1, col2): restricción compuesta que prohíbe repetir la misma combinación de valores.
+    -- ───────────────────────────────────────────────────────────
+    UNIQUE(usuario_id, plantilla_id)
+);
+-- # <<< FIN ADENDO INCREMENTO CU-07
