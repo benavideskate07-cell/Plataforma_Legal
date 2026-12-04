@@ -1,0 +1,55 @@
+<!-- >>> INICIO ADENDO INCREMENTO 6 -->
+<!-- ───────────────────────────────────────────────────────────
+    Elemento:           Plantilla templates/documento.html
+    Comentario técnico: Muestra la página de detalle público de una plantilla activa en dos columnas, heredando de base.html.
+    Función técnica:    Presenta el enlace de regreso a inicio, la portada grande a la izquierda, los datos completos a la derecha y el botón Comprar condicional según la sesión.
+    Rol arquitectónico: Capa Vista del Caso de Uso CU-06 (Página del documento) bajo arquitectura MVC, sin exponer archivo_word.
+    Diccionario:
+        -  hereda la estructura general (menú y pie de página) desde base.html.
+        - session.get('cliente_id'): verifica si existe una sesión autenticada (cliente o administrador).
+    ─────────────────────────────────────────────────────────── -->
+{% extends "base.html" %}
+
+{% block titulo_pestana %}{{ plantilla.nombre }} - Legalis{% endblock %}
+
+{% block estilos_adicionales %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tienda.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<section class="detalle-documento">
+    <div class="detalle-navegacion">
+        <a href="{{ url_for('documento.inicio') }}" class="enlace-volver">&larr; Volver a la página principal</a>
+    </div>
+
+    <div class="detalle-contenedor">
+        <div class="detalle-portada">
+            {% if plantilla.portada_existe %}
+            <img src="{{ url_for('static', filename='plantillas/' + plantilla.portada) }}" alt="{{ plantilla.nombre }}" class="detalle-portada-img">
+            {% else %}
+            <div class="detalle-portada-placeholder">Sin portada</div>
+            {% endif %}
+        </div>
+
+        <div class="detalle-informacion">
+            <h1 class="detalle-nombre">{{ plantilla.nombre }}</h1>
+            <p class="detalle-meta">Versión {{ plantilla.version }} &middot; {{ plantilla.categoria }}</p>
+            <p class="detalle-descripcion">{{ plantilla.descripcion }}</p>
+
+            <div class="detalle-compra-bloque">
+                <span class="detalle-precio">{{ plantilla.precio_texto }}</span>
+
+                {% if session.get('cliente_id') %}
+                <div class="detalle-accion-autenticado">
+                    <button type="button" class="boton-comprar boton-comprar-deshabilitado" disabled>Comprar</button>
+                    <p class="aviso-compra-proxima">La compra estará disponible en una próxima actualización.</p>
+                </div>
+                {% else %}
+                <a href="{{ url_for('ingreso') }}" class="boton-comprar">Comprar</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+<!-- <<< FIN ADENDO INCREMENTO 6 -->

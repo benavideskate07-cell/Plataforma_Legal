@@ -4408,3 +4408,137 @@ class Plantilla:
             if conexion:
                 conexion.close()
     # <<< FIN ADENDO INCREMENTO 5
+
+
+    # >>> INICIO ADENDO INCREMENTO 6
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           Método de clase obtener_activa_por_id (en logic/plantilla.py, clase Plantilla)
+    # Comentario técnico: Consulta en SQLite una plantilla específica por su identificador únicamente si se encuentra en estado ACTIVO, excluyendo archivo_word por seguridad.
+    # Función técnica:    Recibe id_plantilla, ejecuta SELECT con WHERE id = ? AND estado = 'ACTIVO', y devuelve (True, diccionario) si existe y está activa, (False, cls.NO_EXISTE) si no existe o está inactiva, o (False, cls.ERROR_BD) si ocurre un error de base de datos.
+    # Rol arquitectónico: Extensión de consulta pública individual en la capa Modelo (arquitectura MVC) para el Caso de Uso CU-06 (Página del documento).
+    # Diccionario:
+    #   - @classmethod: decorador que indica que el método pertenece a la clase (recibe cls como primer parámetro) y puede llamarse sin crear un objeto Plantilla.
+    #   - fetchone(): método del cursor que recupera únicamente la primera fila encontrada o None si no hubo coincidencias.
+    #   - NO_EXISTE: constante de control devuelta junto con False cuando no se encuentra una plantilla activa con ese id.
+    #   - ERROR_BD: constante de control devuelta junto con False cuando ocurre una falla técnica en SQLite.
+    # ───────────────────────────────────────────────────────────
+    @classmethod
+    def obtener_activa_por_id(cls, id_plantilla):
+        # ───────────────────────────────────────────────────────────
+        # Elemento:           from database.conexion import obtener_conexion
+        # Comentario técnico: Trae, solo cuando se necesita, la función que abre la conexión con la base de datos.
+        # Función técnica:    Evita dependencias circulares entre módulos al iniciar el programa.
+        # Rol arquitectónico: Unión entre la capa Modelo y la base de datos SQLite.
+        # Diccionario:
+        #   - importación local: traer una herramienta dentro de un método en lugar de hacerlo al inicio del archivo.
+        #   - obtener_conexion: función del proyecto que abre el canal de comunicación con SQLite.
+        # ───────────────────────────────────────────────────────────
+        from database.conexion import obtener_conexion
+
+        # ───────────────────────────────────────────────────────────
+        # Elemento:           conexion = None
+        # Comentario técnico: Crea la variable de conexión sin valor antes de entrar al bloque vigilado.
+        # Función técnica:    Permite que el bloque finally verifique si la conexión se abrió antes de cerrarla.
+        # Rol arquitectónico: Apoyo para el cierre seguro de recursos en la capa Modelo.
+        # Diccionario:
+        #   - None: valor especial de Python que significa "nada" o "sin valor todavía".
+        #   - try: abre una zona vigilada; si ocurre un error dentro, Python salta al bloque except.
+        # ───────────────────────────────────────────────────────────
+        conexion = None
+        try:
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           conexion = obtener_conexion() y cursor = conexion.cursor()
+            # Comentario técnico: Abre la conexión con SQLite y crea el cursor para enviar órdenes.
+            # Función técnica:    Deja listo el canal de lectura para ejecutar la consulta SELECT.
+            # Rol arquitectónico: Acceso directo a la base de datos desde el Modelo.
+            # Diccionario:
+            #   - cursor: objeto que envía las órdenes SQL a la base de datos y recibe las respuestas.
+            #   - obtener_conexion(): llamada a la función que entrega la conexión activa.
+            # ───────────────────────────────────────────────────────────
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           sql = "SELECT id, portada, nombre, version, descripcion, categoria, precio, estado, fecha_registro FROM plantillas WHERE id = ? AND estado = 'ACTIVO'"
+            # Comentario técnico: Define la consulta para obtener los 9 campos públicos de una plantilla activa según su identificador.
+            # Función técnica:    Excluye archivo_word por seguridad y restringe la búsqueda a registros con estado = 'ACTIVO'.
+            # Rol arquitectónico: Regla de negocio y protección de datos privados en la capa Modelo (CU-06).
+            # Diccionario:
+            #   - WHERE id = ? AND estado = 'ACTIVO': filtra por identificador exacto mediante marcador '?' y exige estado activo.
+            # ───────────────────────────────────────────────────────────
+            sql = (
+                "SELECT id, portada, nombre, version, descripcion, categoria, precio, estado, fecha_registro "
+                "FROM plantillas WHERE id = ? AND estado = 'ACTIVO'"
+            )
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           cursor.execute(sql, (id_plantilla,)) y fila = cursor.fetchone()
+            # Comentario técnico: Ejecuta la consulta enviando id_plantilla de forma segura y recupera una única fila.
+            # Función técnica:    Enlaza el marcador '?' con id_plantilla dentro de una tupla de un elemento y obtiene el registro o None.
+            # Rol arquitectónico: Lectura individual protegida contra inyección SQL.
+            # Diccionario:
+            #   - (id_plantilla,): tupla de un solo elemento; la coma final es obligatoria en Python.
+            #   - fetchone(): devuelve la fila encontrada o None si no existe coincidencia.
+            # ───────────────────────────────────────────────────────────
+            cursor.execute(sql, (id_plantilla,))
+            fila = cursor.fetchone()
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           if fila is None: return False, cls.NO_EXISTE
+            # Comentario técnico: Verifica si la consulta no encontró ninguna plantilla activa con ese identificador.
+            # Función técnica:    Devuelve False y la constante cls.NO_EXISTE cuando la plantilla no existe o está inactiva.
+            # Rol arquitectónico: Control de flujo alterno hacia el Controlador (CU-06).
+            # Diccionario:
+            #   - is None: comprueba si el resultado es nulo (sin registro encontrado).
+            #   - NO_EXISTE: código de control que indica ausencia de registro disponible.
+            # ───────────────────────────────────────────────────────────
+            if fila is None:
+                return False, cls.NO_EXISTE
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           return True, {...}
+            # Comentario técnico: Convierte la fila encontrada en un diccionario estándar de Python y la devuelve junto con True.
+            # Función técnica:    Entrega al Controlador los 9 campos públicos de la plantilla activa sin exponer archivo_word.
+            # Rol arquitectónico: Desacopla la capa Modelo de SQLite entregando datos simples al Controlador.
+            # Diccionario:
+            #   - diccionario: colección de pares clave-valor con los datos públicos de la plantilla.
+            #   - True: valor booleano que confirma que la plantilla activa fue encontrada.
+            # ───────────────────────────────────────────────────────────
+            return True, {
+                "id": fila["id"],
+                "portada": fila["portada"],
+                "nombre": fila["nombre"],
+                "version": fila["version"],
+                "descripcion": fila["descripcion"],
+                "categoria": fila["categoria"],
+                "precio": fila["precio"],
+                "estado": fila["estado"],
+                "fecha_registro": fila["fecha_registro"],
+            }
+
+        except sqlite3.Error as error_bd:
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           except sqlite3.Error as error_bd: print(...) y return False, cls.ERROR_BD
+            # Comentario técnico: Atrapa cualquier falla técnica de SQLite, la muestra en consola y devuelve el código de error.
+            # Función técnica:    Evita que el sistema se detenga bruscamente ante un fallo de base de datos.
+            # Rol arquitectónico: Manejo controlado de errores técnicos en la capa Modelo.
+            # Diccionario:
+            #   - sqlite3.Error: excepción que representa cualquier error ocurrido en SQLite.
+            #   - ERROR_BD: código de control devuelto junto con False para informar al Controlador.
+            # ───────────────────────────────────────────────────────────
+            print(f"# Error al obtener plantilla activa por id: {error_bd}")
+            return False, cls.ERROR_BD
+
+        finally:
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           finally: if conexion: conexion.close()
+            # Comentario técnico: Se ejecuta siempre al finalizar el método, haya ocurrido o no un error.
+            # Función técnica:    Verifica si la conexión llegó a abrirse y la cierra para liberar recursos.
+            # Rol arquitectónico: Cierre seguro de la conexión con SQLite.
+            # Diccionario:
+            #   - finally: bloque garantizado que corre siempre al terminar try/except.
+            #   - close(): cierra el canal abierto con la base de datos.
+            # ───────────────────────────────────────────────────────────
+            if conexion:
+                conexion.close()
+    # <<< FIN ADENDO INCREMENTO 6

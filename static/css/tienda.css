@@ -517,3 +517,164 @@
         padding: 0 16px;
     }
 }
+
+
+/* ============================================================== */
+/* 5. PÁGINA DEL DOCUMENTO (CU-06)                                */
+/* ============================================================== */
+
+/* Elemento: .detalle-documento y .detalle-contenedor */
+/* Comentario técnico: Organiza la vista de detalle del documento en dos columnas equilibradas. */
+/* Función técnica: Ubica la portada grande a la izquierda y la ficha informativa a la derecha. */
+/* Rol arquitectónico: Maquetación principal de la Vista en CU-06 manteniendo la paleta de LEGALIS. */
+/* DICCIONARIO: grid-template-columns | Define el ancho proporcional de cada columna en CSS Grid. */
+.detalle-documento {
+    max-width: 1100px;
+    margin: 0 auto 48px auto;
+    padding: 0 16px;
+}
+
+.detalle-navegacion {
+    margin-bottom: 24px;
+}
+
+.enlace-volver {
+    color: #1F4E79;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.enlace-volver:hover {
+    text-decoration: underline;
+    color: #163A5C;
+}
+
+.detalle-contenedor {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 36px;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    padding: 32px;
+}
+
+.detalle-portada-img {
+    width: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    border-radius: 8px;
+    background-color: #FAFAFA;
+    border: 1px solid #E5E5E5;
+}
+
+.detalle-portada-placeholder {
+    width: 100%;
+    height: 360px;
+    background-color: #FAFAFA;
+    color: #86868B;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.detalle-informacion {
+    display: flex;
+    flex-direction: column;
+}
+
+.detalle-nombre {
+    font-size: 1.9rem;
+    color: #1D1D1F;
+    margin: 0 0 8px 0;
+}
+
+.detalle-meta {
+    font-size: 0.95rem;
+    color: #86868B;
+    margin: 0 0 20px 0;
+}
+
+.detalle-descripcion {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #555555;
+    margin: 0 0 28px 0;
+    overflow-wrap: break-word;
+}
+
+/* Elemento: .detalle-compra-bloque y .boton-comprar-deshabilitado */
+/* Comentario técnico: Alinea el precio y el botón Comprar en la parte inferior derecha de la ficha. */
+/* Función técnica: Diferencia visualmente el botón habilitado del estado deshabilitado para usuarios autenticados. */
+/* Rol arquitectónico: Bloque de acción condicional en la Vista del CU-06. */
+/* DICCIONARIO: cursor: not-allowed | Indica visualmente que un botón deshabilitado no puede pulsarse. */
+.detalle-compra-bloque {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid #E5E5E5;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.detalle-precio {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #1D1D1F;
+}
+
+.detalle-compra-bloque .boton-comprar {
+    width: auto;
+    min-width: 180px;
+    padding: 12px 28px;
+    border: none;
+}
+
+.boton-comprar-deshabilitado {
+    background-color: #86868B;
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+
+.boton-comprar-deshabilitado:hover {
+    background-color: #86868B;
+}
+
+.detalle-accion-autenticado {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.aviso-compra-proxima {
+    font-size: 0.85rem;
+    color: #86868B;
+    margin: 0;
+    text-align: right;
+}
+
+@media (max-width: 768px) {
+    .detalle-contenedor {
+        grid-template-columns: 1fr;
+        padding: 20px;
+        gap: 24px;
+    }
+
+    .detalle-compra-bloque,
+    .detalle-accion-autenticado {
+        align-items: stretch;
+    }
+
+    .detalle-compra-bloque .boton-comprar {
+        width: 100%;
+    }
+
+    .aviso-compra-proxima {
+        text-align: center;
+    }
+}

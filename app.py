@@ -181,6 +181,44 @@ from controllers.catalogo import catalogo_bp
 app.register_blueprint(catalogo_bp)
 # <<< FIN ADENDO INCREMENTO 4
 
+
+# >>> INICIO ADENDO INCREMENTO 6 — Página del documento (Controlador)
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           from controllers.documento import documento_bp
+# Comentario técnico: Importa el grupo de rutas públicas definido en controllers/documento.py.
+# Función técnica:    Hacer disponible el Blueprint documento_bp en app.py para su registro.
+# Rol arquitectónico: Conecta el módulo de rutas públicas con el punto de entrada de la aplicación.
+# Diccionario:
+#   - controllers.documento: módulo del Controlador que agrupa las rutas públicas.
+#   - documento_bp: variable que almacena el Blueprint público sin prefijo de URL.
+# ───────────────────────────────────────────────────────────
+from controllers.documento import documento_bp
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           app.register_blueprint(documento_bp)
+# Comentario técnico: Registra el Blueprint público una sola vez en la aplicación Flask.
+# Función técnica:    Activar las rutas públicas (como / y /plantilla/<id_texto>) en el servidor.
+# Rol arquitectónico: Registra la capa Controlador pública sin acumular lógica de negocio en app.py.
+# Diccionario:
+#   - app: instancia principal de la aplicación Flask.
+#   - register_blueprint: método de Flask que acopla un Blueprint a la aplicación.
+# ───────────────────────────────────────────────────────────
+app.register_blueprint(documento_bp)
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           app.add_url_rule('/', endpoint='inicio', view_func=app.view_functions['documento.inicio'])
+# Comentario técnico: Mantiene el nombre de endpoint 'inicio' apuntando a la vista trasladada al Blueprint.
+# Función técnica:    Evitar que las referencias existentes a url_for('inicio') fallen tras mover inicio() a documento_bp.
+# Rol arquitectónico: Preserva la compatibilidad de rutas y enlaces de la aplicación en la capa Controlador.
+# Diccionario:
+#   - add_url_rule: función de Flask que asocia una URL y un nombre de endpoint con una función de vista.
+#   - endpoint: nombre interno usado por url_for para generar enlaces.
+#   - view_func: función de Python que atiende la petición HTTP.
+# ───────────────────────────────────────────────────────────
+app.add_url_rule('/', endpoint='inicio', view_func=app.view_functions['documento.inicio'])
+# <<< FIN ADENDO INCREMENTO 6
+
 # ==============================================================
 # RUTAS — INCREMENTO: REGISTRAR CLIENTE
 # ==============================================================
@@ -203,7 +241,7 @@ app.register_blueprint(catalogo_bp)
 def registro():
 
     # ───────────────────────────────────────────────────────────
-    # Elemento:           if session.get('cliente_id'): return redirect(url_for('inicio'))
+    # Elemento:           if session.get('cliente_id'): return redirect(url_for('documento.inicio'))
     # Comentario técnico: Pregunta si ya hay un usuario con sesión iniciada; si sí, lo manda a la página de inicio.
     # Función técnica:    Evitar que alguien que ya ingresó vuelva a ver el formulario de registro.
     # Rol arquitectónico: Primera revisión de la ruta.
@@ -211,12 +249,12 @@ def registro():
     #   - session.get('cliente_id'): lee de la sesión el número del usuario; si no hay sesión, devuelve None (nada).
     #   - 'cliente_id': clave con la que se guarda el número del usuario en la sesión.
     #   - redirect: ordena al navegador ir a otra dirección.
-    #   - url_for('inicio'): calcula la dirección de la función inicio.
+    #   - url_for('documento.inicio'): calcula la dirección de la función inicio.
     #   - return: termina la función y entrega un resultado.
     # ───────────────────────────────────────────────────────────
     if session.get('cliente_id'):
 
-        return redirect(url_for('inicio'))
+        return redirect(url_for('documento.inicio'))
 
     # ───────────────────────────────────────────────────────────
     # Elemento:           if request.method == 'GET': return render_template('registro.html')
@@ -484,58 +522,7 @@ def registro():
 #   - precio_texto: precio formateado en pesos colombianos legibles para mostrar en la vista.
 #   - portada_existe: valor booleano que indica si el archivo de imagen existe físicamente en static/plantillas/.
 # ───────────────────────────────────────────────────────────
-@app.route('/')
-def inicio():
-    # Captura los filtros opcionales enviados por el navegador en la URL,
-    # asignando cadena vacía si no fueron enviados.
-    busqueda = request.args.get('busqueda', '')
-    categoria = request.args.get('categoria', '')
-
-    # Invoca al Modelo para obtener únicamente las plantillas en estado ACTIVO
-    # aplicando los filtros opcionales de búsqueda y categoría.
-    exito, resultado = Plantilla.listar_activas(busqueda=busqueda, categoria=categoria)
-
-    # Si el Modelo reporta un error de base de datos, se informa mediante flash
-    # y se asigna una lista vacía para que la página principal cargue sin fallar.
-    if not exito:
-        flash("No se pudo cargar el catálogo en este momento. Intente nuevamente más tarde.", "error")
-        plantillas_preparadas = []
-    else:
-        # Prepara cada plantilla activa con los datos de presentación requeridos por la vista.
-        plantillas_preparadas = []
-        for item in resultado:
-            # Formatea el precio numérico en pesos colombianos legibles (ej. $25.000).
-            precio_num = item.get("precio", 0) or 0
-            precio_texto = f"${precio_num:,.0f}".replace(",", ".")
-
-            # Verifica si el archivo de portada existe físicamente en static/plantillas/.
-            nombre_portada = item.get("portada", "")
-            ruta_portada = os.path.join(app.root_path, "static", "plantillas", nombre_portada) if nombre_portada else ""
-            portada_existe = bool(nombre_portada and os.path.isfile(ruta_portada))
-
-            # Agrega el diccionario preparado para la tarjeta de la tienda.
-            plantillas_preparadas.append({
-                "id": item.get("id"),
-                "nombre": item.get("nombre"),
-                "version": item.get("version"),
-                "descripcion": item.get("descripcion"),
-                "categoria": item.get("categoria"),
-                "precio": precio_num,
-                "precio_texto": precio_texto,
-                "portada": nombre_portada,
-                "portada_existe": portada_existe,
-                "fecha_registro": item.get("fecha_registro"),
-            })
-
-    # Renderiza la página principal entregando las plantillas activas, los filtros actuales
-    # y la lista de categorías válidas definidas en el Modelo.
-    return render_template(
-        'index.html',
-        plantillas=plantillas_preparadas,
-        busqueda=busqueda.strip(),
-        categoria=categoria,
-        categorias=Plantilla.CATEGORIAS_VALIDAS,
-    )
+# La ruta "/" (inicio) fue trasladada al Blueprint público controllers/documento.py (documento.inicio).
 
 
 # ───────────────────────────────────────────────────────────
@@ -648,17 +635,17 @@ def terminos():
 def ingreso():
 
     # ───────────────────────────────────────────────────────────
-    # Elemento:           if session.get('cliente_id'): return redirect(url_for('inicio'))
+    # Elemento:           if session.get('cliente_id'): return redirect(url_for('documento.inicio'))
     # Comentario técnico: Pregunta si ya hay una sesión iniciada; si sí, manda al usuario a la página de inicio.
     # Función técnica:    No mostrar el formulario de ingreso a quien ya ingresó.
     # Rol arquitectónico: Primera revisión de la ruta.
     # Diccionario:
     #   - session.get('cliente_id'): lee el número del usuario de la sesión; si no hay sesión, devuelve None.
-    #   - redirect(url_for('inicio')): ordena al navegador ir a la página principal.
+    #   - redirect(url_for('documento.inicio')): ordena al navegador ir a la página principal.
     # ───────────────────────────────────────────────────────────
     if session.get('cliente_id'):
 
-        return redirect(url_for('inicio'))
+        return redirect(url_for('documento.inicio'))
 
     # ───────────────────────────────────────────────────────────
     # Elemento:           if request.method == 'GET': return render_template('ingreso.html')
@@ -877,14 +864,14 @@ def ingreso():
         flash(f'¡Bienvenido, {usuario.nombre_completo}!', 'exito')
 
         # ───────────────────────────────────────────────────────────
-        # Elemento:           return redirect(url_for('inicio'))
+        # Elemento:           return redirect(url_for('documento.inicio'))
         # Comentario técnico: Lleva al usuario a la página principal.
         # Función técnica:    Terminar el ingreso exitoso mostrando la página de inicio con el saludo.
         # Rol arquitectónico: Paso 11: respuesta final de éxito.
         # Diccionario:
-        #   - redirect(url_for('inicio')): ordena al navegador ir a la página principal.
+        #   - redirect(url_for('documento.inicio')): ordena al navegador ir a la página principal.
         # ───────────────────────────────────────────────────────────
-        return redirect(url_for('inicio'))
+        return redirect(url_for('documento.inicio'))
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           @app.route('/cerrar-sesion') y def cerrar_sesion()
@@ -910,14 +897,14 @@ def cerrar_sesion():
     session.clear()
 
     # ───────────────────────────────────────────────────────────
-    # Elemento:           return redirect(url_for('inicio'))
+    # Elemento:           return redirect(url_for('documento.inicio'))
     # Comentario técnico: Lleva al usuario a la página principal.
     # Función técnica:    Mostrar el sitio como lo ve un visitante sin sesión.
     # Rol arquitectónico: Paso 2: respuesta final.
     # Diccionario:
-    #   - redirect(url_for('inicio')): ordena al navegador ir a la página principal.
+    #   - redirect(url_for('documento.inicio')): ordena al navegador ir a la página principal.
     # ───────────────────────────────────────────────────────────
-    return redirect(url_for('inicio'))
+    return redirect(url_for('documento.inicio'))
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           @app.route('/recuperar') y def recuperar()

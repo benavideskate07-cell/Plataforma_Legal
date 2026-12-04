@@ -88,7 +88,7 @@
 
 </form>
 
-    <!-- ───────────────────────────────────────────────────────────
+<!-- ───────────────────────────────────────────────────────────
         Elemento:           Listado de tarjetas (<div class="listado-tutelas">)
         Comentario técnico: Renderiza la cuadrícula de tarjetas para todas las plantillas activas entregadas por el controlador.
         Función técnica:    Muestra exclusivamente los 7 elementos aprobados por tarjeta (portada, nombre, versión, descripción, fecha, precio y botón Comprar) o un aviso si no hay resultados.
@@ -97,15 +97,16 @@
             - ciclo for (plantilla in plantillas): ciclo de Jinja2 que repite el bloque HTML por cada plantilla activa.
             - portada_existe: indicador booleano enviado por el controlador para saber si la imagen existe en static/plantillas/.
         ─────────────────────────────────────────────────────────── -->
-    <div class="listado-tutelas">
-        {% if plantillas %}
-            {% for plantilla in plantillas %}
-            <article class="tarjeta-plantilla">
-                {% if plantilla.portada_existe %}
-                <img src="{{ url_for('static', filename='plantillas/' + plantilla.portada) }}" alt="{{ plantilla.nombre }}" class="tarjeta-portada">
-                {% else %}
-                <div class="tarjeta-portada-placeholder">Sin portada</div>
-                {% endif %}
+<div class="listado-tutelas">
+    {% if plantillas %}
+    {% for plantilla in plantillas %}
+    <article class="tarjeta-plantilla">
+        {% if plantilla.portada_existe %}
+        <img src="{{ url_for('static', filename='plantillas/' + plantilla.portada) }}" alt="{{ plantilla.nombre }}"
+            class="tarjeta-portada">
+        {% else %}
+        <div class="tarjeta-portada-placeholder">Sin portada</div>
+        {% endif %}
 
         <div class="tarjeta-cuerpo">
             <div class="tarjeta-encabezado">
@@ -116,11 +117,10 @@
             <p class="tarjeta-descripcion">{{ plantilla.descripcion }}</p>
 
             <div class="tarjeta-metadatos">
-                <span class="tarjeta-fecha">{{ plantilla.fecha_registro }}</span>
                 <span class="tarjeta-precio">{{ plantilla.precio_texto }}</span>
             </div>
 
-            <a href="{{ url_for('comprar_plantilla', plantilla_id=plantilla.id) }}" class="boton-comprar">Comprar</a>
+            <a href="{{ url_for('documento.ver_documento', id_texto=plantilla.id) }}" class="boton-comprar">Comprar</a>
         </div>
     </article>
     {% endfor %}
