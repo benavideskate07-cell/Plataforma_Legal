@@ -4182,3 +4182,229 @@ class Plantilla:
             # ───────────────────────────────────────────────────────────
             if conexion:
                 conexion.close()
+
+
+    # >>> INICIO ADENDO INCREMENTO 5
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           Método de clase listar_activas (en logic/plantilla.py, clase Plantilla)
+    # Comentario técnico: Consulta en SQLite las plantillas con estado ACTIVO, aplicando filtros opcionales de búsqueda por nombre y categoría. Protege los datos privados del servidor excluyendo la columna archivo_word de la consulta pública.
+    # Función técnica:    Recibe los parámetros opcionales busqueda=None y categoria=None; construye una consulta SELECT sobre la tabla plantillas con la condición obligatoria estado = 'ACTIVO', ordena por fecha_registro DESC, id DESC, y devuelve (True, lista_resultado) en caso de éxito o (False, cls.ERROR_BD) si ocurre un error de base de datos.
+    # Rol arquitectónico: Extensión de consulta pública en la capa Modelo (arquitectura MVC) para el Caso de Uso CU-05 (Página principal), sin depender de Flask ni de la interfaz visual.
+    # Diccionario:
+    #   - @classmethod: decorador que indica que el método pertenece a la clase (recibe cls como primer parámetro) y puede llamarse sin crear un objeto Plantilla.
+    #   - SELECT: orden SQL que indica qué columnas se desean leer de una tabla.
+    #   - WHERE: cláusula SQL que filtra las filas para devolver solo las que cumplen las condiciones indicadas.
+    #   - LIKE: operador SQL que busca coincidencias parciales de texto usando comodines como % (cualquier texto antes o después).
+    #   - marcador ?: símbolo de seguridad en SQLite que reserva el lugar para un dato; evita errores de sintaxis y previene ataques de inyección SQL.
+    #   - sqlite3.Error: tipo de error que lanza Python cuando falla alguna operación con la base de datos SQLite.
+    #   - ERROR_BD: constante de control que el Modelo devuelve junto con False cuando ocurre un fallo técnico en SQLite.
+    # ───────────────────────────────────────────────────────────
+    @classmethod
+    def listar_activas(cls, busqueda=None, categoria=None):
+        # ───────────────────────────────────────────────────────────
+        # Elemento:           from database.conexion import obtener_conexion
+        # Comentario técnico: Trae, solo cuando se necesita, la función que abre la conexión con la base de datos.
+        # Función técnica:    Evita dependencias circulares entre módulos al iniciar el programa.
+        # Rol arquitectónico: Unión entre la capa Modelo y la base de datos SQLite.
+        # Diccionario:
+        #   - importación local: traer una herramienta dentro de un método en lugar de hacerlo al inicio del archivo.
+        #   - obtener_conexion: función del proyecto que abre el canal de comunicación con SQLite.
+        # ───────────────────────────────────────────────────────────
+        from database.conexion import obtener_conexion
+
+        # ───────────────────────────────────────────────────────────
+        # Elemento:           conexion = None
+        # Comentario técnico: Crea la variable de conexión sin valor antes de entrar al bloque vigilado.
+        # Función técnica:    Permite que el bloque finally verifique si la conexión se abrió antes de cerrarla.
+        # Rol arquitectónico: Apoyo para el cierre seguro de recursos en la capa Modelo.
+        # Diccionario:
+        #   - None: valor especial de Python que significa "nada" o "sin valor todavía".
+        #   - try: abre una zona vigilada; si ocurre un error dentro, Python salta al bloque except.
+        # ───────────────────────────────────────────────────────────
+        conexion = None
+        try:
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           conexion = obtener_conexion() y cursor = conexion.cursor()
+            # Comentario técnico: Abre la conexión con SQLite y crea el cursor para enviar órdenes.
+            # Función técnica:    Deja listo el canal de lectura para ejecutar la consulta SELECT.
+            # Rol arquitectónico: Acceso directo a la base de datos desde el Modelo.
+            # Diccionario:
+            #   - cursor: objeto que envía las órdenes SQL a la base de datos y recibe las respuestas.
+            #   - obtener_conexion(): llamada a la función que entrega la conexión activa.
+            # ───────────────────────────────────────────────────────────
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           sql = "SELECT id, portada, nombre, version, descripcion, categoria, precio, estado, fecha_registro FROM plantillas"
+            # Comentario técnico: Define la consulta base con las 9 columnas públicas de la tabla plantillas.
+            # Función técnica:    Excluye intencionalmente archivo_word para no exponer el documento descargable sin compra previa.
+            # Rol arquitectónico: Protección de datos privados del servidor en la consulta pública (CU-05).
+            # Diccionario:
+            #   - SELECT: orden SQL que indica qué columnas se desean obtener.
+            #   - FROM: parte de la orden SQL que indica de qué tabla salen los datos.
+            # ───────────────────────────────────────────────────────────
+            sql = "SELECT id, portada, nombre, version, descripcion, categoria, precio, estado, fecha_registro FROM plantillas"
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           condiciones = ["estado = 'ACTIVO'"] y parametros = []
+            # Comentario técnico: Crea la lista de condiciones con el filtro obligatorio de estado ACTIVO y una lista vacía para los valores.
+            # Función técnica:    Garantiza que nunca se muestren plantillas inactivas en la página principal y prepara los parámetros seguros para '?'.
+            # Rol arquitectónico: Regla de negocio obligatoria del catálogo público (CU-05).
+            # Diccionario:
+            #   - lista: colección ordenada de valores entre corchetes a la que se le pueden agregar elementos.
+            #   - estado = 'ACTIVO': condición SQL fija que restringe los resultados únicamente a plantillas activas.
+            # ───────────────────────────────────────────────────────────
+            condiciones = ["estado = 'ACTIVO'"]
+            parametros = []
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           busqueda_limpia = busqueda.strip() if isinstance(busqueda, str) else ""
+            # Comentario técnico: Limpia los espacios sobrantes al inicio y al final del texto de búsqueda si es una cadena.
+            # Función técnica:    Convierte None u otros tipos en cadena vacía para evitar errores al medir su longitud.
+            # Rol arquitectónico: Preparación y saneamiento del filtro de búsqueda antes de construir el SQL.
+            # Diccionario:
+            #   - strip(): método de texto que elimina espacios al principio y al final.
+            #   - isinstance(dato, str): comprueba si el dato es una cadena de texto.
+            # ───────────────────────────────────────────────────────────
+            busqueda_limpia = busqueda.strip() if isinstance(busqueda, str) else ""
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           if len(busqueda_limpia) > 0:
+            # Comentario técnico: Verifica si el usuario escribió al menos un carácter útil en la búsqueda.
+            # Función técnica:    Si hay texto, agrega el filtro por nombre; si está vacío, no restringe por nombre.
+            # Rol arquitectónico: Control condicional del filtro opcional de búsqueda.
+            # Diccionario:
+            #   - len(): función que cuenta cuántos caracteres tiene un texto.
+            # ───────────────────────────────────────────────────────────
+            if len(busqueda_limpia) > 0:
+                # ───────────────────────────────────────────────────────────
+                # Elemento:           condiciones.append("nombre LIKE ? ESCAPE '\\'")
+                # Comentario técnico: Agrega a la consulta la condición de búsqueda parcial por nombre con carácter de escape.
+                # Función técnica:    Indica a SQLite que la barra invertida anula el efecto comodín de % y _ si el usuario los escribió literalmente.
+                # Rol arquitectónico: Filtro seguro de coincidencia parcial en la consulta SQL.
+                # Diccionario:
+                #   - LIKE: operador SQL que busca un texto según un patrón con comodines.
+                #   - ESCAPE '\\': indica qué símbolo anula el comportamiento especial de % y _.
+                #   - marcador ?: reserva el lugar para el valor real, evitando inyección SQL.
+                # ───────────────────────────────────────────────────────────
+                condiciones.append("nombre LIKE ? ESCAPE '\\'")
+
+                # ───────────────────────────────────────────────────────────
+                # Elemento:           busqueda_escapada = ... y parametros.append(f"%{busqueda_escapada}%")
+                # Comentario técnico: Escapa los símbolos especiales del texto buscado y lo rodea con % para buscar en cualquier posición.
+                # Función técnica:    Reemplaza primero '\', luego '%' y '_' para que se busquen como caracteres normales, y guarda el patrón en parametros.
+                # Rol arquitectónico: Prevención de falsas coincidencias y preparación segura del parámetro '?'.
+                # Diccionario:
+                #   - replace(a, b): devuelve un nuevo texto cambiando cada aparición de 'a' por 'b'.
+                #   - %texto%: patrón con comodines que encuentra 'texto' en cualquier parte del nombre.
+                # ───────────────────────────────────────────────────────────
+                busqueda_escapada = busqueda_limpia.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                parametros.append(f"%{busqueda_escapada}%")
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           if categoria in cls.CATEGORIAS_VALIDAS:
+            # Comentario técnico: Comprueba si la categoría recibida pertenece a la lista de categorías válidas.
+            # Función técnica:    Si es válida, agrega el filtro; si es None, vacía o "Todas", la ignora sin restringir.
+            # Rol arquitectónico: Validación del filtro opcional de categoría contra la constante de clase.
+            # Diccionario:
+            #   - in: operador que pregunta si un valor existe dentro de una tupla o lista.
+            #   - cls.CATEGORIAS_VALIDAS: tupla de la clase Plantilla con las seis categorías permitidas.
+            # ───────────────────────────────────────────────────────────
+            if categoria in cls.CATEGORIAS_VALIDAS:
+                # ───────────────────────────────────────────────────────────
+                # Elemento:           condiciones.append("categoria = ?") y parametros.append(categoria)
+                # Comentario técnico: Añade la condición exacta de categoría y guarda su valor en la lista de parámetros.
+                # Función técnica:    Permite filtrar por una categoría específica usando un marcador '?' seguro.
+                # Rol arquitectónico: Filtro de clasificación del catálogo público.
+                # Diccionario:
+                #   - append(): agrega un elemento al final de una lista.
+                #   - categoria = ?: comparación SQL segura mediante parámetro enlazado.
+                # ───────────────────────────────────────────────────────────
+                condiciones.append("categoria = ?")
+                parametros.append(categoria)
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           sql += " WHERE " + " AND ".join(condiciones) y sql += " ORDER BY fecha_registro DESC, id DESC"
+            # Comentario técnico: Une todas las condiciones activas con AND y agrega el ordenamiento descendente.
+            # Función técnica:    Combina estado = 'ACTIVO' con los filtros opcionales y ordena de la plantilla más reciente a la más antigua.
+            # Rol arquitectónico: Ensamblaje final de la consulta SQL antes de ejecutarla.
+            # Diccionario:
+            #   - " AND ".join(condiciones): une los textos de la lista colocando " AND " entre ellos.
+            #   - ORDER BY ... DESC: ordena los resultados de mayor a menor (lo más nuevo primero).
+            # ───────────────────────────────────────────────────────────
+            sql += " WHERE " + " AND ".join(condiciones)
+            sql += " ORDER BY fecha_registro DESC, id DESC"
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           cursor.execute(sql, tuple(parametros)) y filas = cursor.fetchall()
+            # Comentario técnico: Ejecuta la consulta SQL enviando los parámetros de forma segura y obtiene todas las filas.
+            # Función técnica:    Enlaza cada '?' con su valor correspondiente en la tupla y recupera los registros resultantes.
+            # Rol arquitectónico: Ejecución protegida de la lectura en SQLite.
+            # Diccionario:
+            #   - execute(sql, tuple(parametros)): envía la orden SQL junto con los datos separados en tupla.
+            #   - fetchall(): recupera todas las filas encontradas por la consulta.
+            # ───────────────────────────────────────────────────────────
+            cursor.execute(sql, tuple(parametros))
+            filas = cursor.fetchall()
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           lista_resultado = [] y ciclo for fila in filas:
+            # Comentario técnico: Recorre las filas devueltas por SQLite y las convierte en una lista de diccionarios.
+            # Función técnica:    Entrega datos estándar de Python con las 8 columnas públicas por cada plantilla activa.
+            # Rol arquitectónico: Desacopla la capa Modelo de SQLite para que el Controlador y la vista usen diccionarios simples.
+            # Diccionario:
+            #   - diccionario: estructura de pares clave-valor (por ejemplo, {"nombre": "Contrato"}).
+            #   - fila["columna"]: accede al valor de una columna específica dentro de la fila.
+            # ───────────────────────────────────────────────────────────
+            lista_resultado = []
+            for fila in filas:
+                lista_resultado.append({
+                    "id": fila["id"],
+                    "portada": fila["portada"],
+                    "nombre": fila["nombre"],
+                    "version": fila["version"],
+                    "descripcion": fila["descripcion"],
+                    "categoria": fila["categoria"],
+                    "precio": fila["precio"],
+                    "estado": fila["estado"],
+                    "fecha_registro": fila["fecha_registro"],
+                })
+
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           return True, lista_resultado
+            # Comentario técnico: Devuelve la confirmación de éxito junto con la lista de plantillas activas encontradas.
+            # Función técnica:    Si no hubo coincidencias, lista_resultado será una lista vacía [], lo cual sigue siendo un resultado válido.
+            # Rol arquitectónico: Respuesta estándar de éxito del Modelo hacia el Controlador.
+            # Diccionario:
+            #   - True: valor booleano que indica que la consulta se ejecutó sin errores técnicos.
+            #   - lista_resultado: lista de diccionarios con las plantillas activas.
+            # ───────────────────────────────────────────────────────────
+            return True, lista_resultado
+
+        except sqlite3.Error as error_bd:
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           except sqlite3.Error as error_bd: print(...) y return False, cls.ERROR_BD
+            # Comentario técnico: Atrapa cualquier falla técnica de SQLite, la muestra en consola y devuelve el código de error.
+            # Función técnica:    Evita que el sistema se detenga bruscamente ante un fallo de base de datos.
+            # Rol arquitectónico: Manejo controlado de errores técnicos en la capa Modelo.
+            # Diccionario:
+            #   - sqlite3.Error: excepción que representa cualquier error ocurrido en SQLite.
+            #   - ERROR_BD: código de control devuelto junto con False para informar al Controlador.
+            # ───────────────────────────────────────────────────────────
+            print(f"# Error al listar plantillas activas: {error_bd}")
+            return False, cls.ERROR_BD
+
+        finally:
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           finally: if conexion: conexion.close()
+            # Comentario técnico: Se ejecuta siempre al finalizar el método, haya ocurrido o no un error.
+            # Función técnica:    Verifica si la conexión llegó a abrirse y la cierra para liberar recursos.
+            # Rol arquitectónico: Cierre seguro de la conexión con SQLite.
+            # Diccionario:
+            #   - finally: bloque garantizado que corre siempre al terminar try/except.
+            #   - close(): cierra el canal abierto con la base de datos.
+            # ───────────────────────────────────────────────────────────
+            if conexion:
+                conexion.close()
+    # <<< FIN ADENDO INCREMENTO 5

@@ -1,4 +1,3 @@
-
 <!-- Establece la herencia de plantillas en Jinja2, permitiendo que este archivo reutilice la estructura principal y solo redefina los bloques necesarios (por ejemplo, contenido, titulo o estilos adicionales) -->
 <!-- Indica que esta plantilla hereda la estructura de base.html, reutilizando su diseño general (menu, pie de pagina y bloques definidos) -->
 {% extends "base.html" %}
@@ -11,11 +10,11 @@
 <!-- Inicia el bloque donde se pueden agregar estilos CSS especificos de esta pagina sin afectar la plantilla base -->
 {% block estilos_adicionales %}
 
-    <!-- Carga el archivo Css especifico de esta vista utilizando url_for("stactic", ...), lo que permite que Flask construya la URL adecuada hacia los archivos estaticos, garantizando compatibilidad y buena practica en la gestion de recursos -->
-    <!-- Vincula la hoja de estilos tienda.css ubicada en la carpeta de static/css mediante url_for para generar dinamicamente la ruta correcta -->
-    <link rel="stylesheet" href="{{ url_for("static", filename="css/tienda.css") }}"
-
-<!-- Finaliza un bloque de Jinja (block) y señala hasta donde llega el contenido que reemplaza o complementa el definido en base.html, manteniendo la correcta herencia de plantillas. -->
+<!-- Carga el archivo Css especifico de esta vista utilizando url_for("stactic", ...), lo que permite que Flask construya la URL adecuada hacia los archivos estaticos, garantizando compatibilidad y buena practica en la gestion de recursos -->
+<!-- Vincula la hoja de estilos tienda.css ubicada en la carpeta de static/css mediante url_for para generar dinamicamente la ruta correcta -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tienda.css') }}"> <!-- Finaliza un bloque de Jinja
+    (block) y señala hasta donde llega el contenido que reemplaza o complementa el definido en base.html, manteniendo la
+    correcta herencia de plantillas. -->
 <!-- Cierra el bloque definido previamente, indicando el final de la seccion personalizable dentro de la plantilla -->
 {% endblock %}
 
@@ -23,22 +22,33 @@
 <!-- Inicia el bloque principal de contenido de la pagina, donde se inyecta la informacion especifica de esta vista dentro de la plantilla base -->
 {% block contenido %}
 
-    <!-- Crea un contenedor semantico que organiza el contenido inicial de la vista (titulo, texto, buscador, etc) facilitando el diseño con CSS y mejorando la accesibilidad y la estructura del documento -->
-    <!-- Define una seccion semantica llamada "bienvenida" para agrupar el contenido de introduccion de la pagina -->
-    <section class="bienvenida">
+<!-- Crea un contenedor semantico que organiza el contenido inicial de la vista (titulo, texto, buscador, etc) facilitando el diseño con CSS y mejorando la accesibilidad y la estructura del documento -->
+<!-- Define una seccion semantica llamada "bienvenida" para agrupar el contenido de introduccion de la pagina -->
+<section class="bienvenida">
 
-        <!-- Define el titulo principal de la seccion (nivel jerarqico H1), mejorando la estructura semantica del documento, el posicionamiento SEO y la accesibilidad para lectores de pantalla -->
-        <!-- Encabezado principal de la pagina que comunica la propuesta de valor del sitio -->
-        <h1>Documentos legales con validez juridica.</h1>
+    <!-- Define el titulo principal de la seccion (nivel jerarqico H1), mejorando la estructura semantica del documento, el posicionamiento SEO y la accesibilidad para lectores de pantalla -->
+    <!-- Encabezado principal de la pagina que comunica la propuesta de valor del sitio -->
+    <h1>Documentos legales con validez juridica.</h1>
 
-        <!--Proporciona informacion complementaria al titulo, aportando contexto al usuario y fortaleciendo el mensaje institucional dentro de la estructura semantica de la seccion -->
+    <!--Proporciona informacion complementaria al titulo, aportando contexto al usuario y fortaleciendo el mensaje institucional dentro de la estructura semantica de la seccion -->
 
-        <!-- Parrafo descriptivo que complementa el encabezado principal y refuerza la propuesta de valor del servicio -->
-        <p>Plantillas redactadas por abogados expertos.</p>
+    <!-- Parrafo descriptivo que complementa el encabezado principal y refuerza la propuesta de valor del servicio -->
+    <p>Plantillas redactadas por abogados expertos.</p>
 
     <!-- Finaliza el contenedor semantico definido previamente, delimitando correctamente el enlace del contenido y manteniendo una estructura HTML ordenada y accesible -->
     <!-- Cierra la seccion "bienvenida", indicando el final del bloque semantico que agrupa el contenido introductorio -->
-    </section>
+</section>
+
+<!-- ───────────────────────────────────────────────────────────
+        Elemento:           Formulario de búsqueda y filtro (<form class="barra-busqueda-filtros" method="GET" action="{{ url_for('inicio') }}">)
+        Comentario técnico: Agrupa la barra de búsqueda y el selector de categorías en un formulario GET alineado en línea.
+        Función técnica:    Envía los parámetros opcionales busqueda y categoria al controlador inicio() mediante la URL.
+        Rol arquitectónico: Componente de interacción de la capa Vista (CU-05) que conecta los filtros del usuario con la ruta principal.
+        Diccionario:
+            - method="GET": método HTTP que envía los filtros en la dirección URL sin modificar datos en el servidor.
+            - url_for('inicio'): función de Jinja2/Flask que genera la ruta raíz "/".
+        ─────────────────────────────────────────────────────────── -->
+<form class="barra-busqueda-filtros" method="GET" action="{{ url_for('inicio') }}">
 
     <!-- Define un bloque estructural que permite alinear, espaciar y diseñar el componente de busqueda dentro de la pagina,facilitando la maquetacion y la experiendia de usuario -->
     <!-- Contenedor que agrupa los elementos del buscador (campo de entrada y botones) para su organizacion y estilo con CSS -->
@@ -46,31 +56,78 @@
 
         <!-- Crea un input de tipo texto estilizado con la clase input-busqueda, mostrando un texto guia (placeholder) que orienta al usuario sobre que debe ingresar, mejorando la usabilidad del buscador -->
         <!-- Campo de entrada de texto donde el usuario escribe el termino o tipo de tutela que desea buscar -->
-        <input type="text" class="input-busqueda" placeholder="Busque la tutela que requiere.">
+        <input type="text" name="busqueda" value="{{ busqueda }}" class="input-busqueda"
+            placeholder="Busque la tutela que requiere.">
 
         <!-- Inserta una imagen SVG como icono del buscador, utilizando url_for("static",...) para generar correctamente la ruta del recurso y el atributo alt para mejorar accesibilidad y SEO. -->
         <!-- Muestra el icono de busqueda (Lupa) cargado desde la carpeta static mediante url-for, con texto alternativo para ccesibilidad -->
-        <img src="{{ url_for("static", filename="img/tienda/lupa.svg") }}" class="icono-lupa" alt="Buscar"
+        <img src="{{ url_for('static', filename='img/tienda/lupa.svg') }}" class="icono-lupa" alt="Buscar">
 
-    <!-- Finaliza el div que organiza visual y estructuralmente el buscador dentro de la pagina -->
-    <!-- Cierra el contenedor del componente de busqueda, delimitando el bloque que agrupa el input y el icono de lupa -->
+        <!-- Finaliza el div que organiza visual y estructuralmente el buscador dentro de la pagina -->
+        <!-- Cierra el contenedor del componente de busqueda, delimitando el bloque que agrupa el input y el icono de lupa -->
     </div>
 
-    <!--Define un contenedor semantico destinado a agrupar controles de filtrado (categorias, tipos de documento, etc), facilitando su diseño CSS y mejorando la experiencia de navegacion del usuario -->
-    <!-- Inicia la seccion de filtros, donde se ubican opciones para refinar la busqueda de documentos legales -->
+    <!-- ───────────────────────────────────────────────────────────
+            Elemento:           Contenedor de filtros (<section class="seccion-filtros">) y <select name="categoria">
+            Comentario técnico: Muestra la lista desplegable de categorías válidas alineada junto a la barra de búsqueda.
+            Función técnica:    Permite seleccionar una categoría (o "Todas") y envía automáticamente el formulario al cambiar de opción.
+            Rol arquitectónico: Control de filtrado por categoría en la capa Vista (CU-05), alimentado por Plantilla.CATEGORIAS_VALIDAS.
+            Diccionario:
+                - select: etiqueta HTML que crea una lista desplegable de opciones.
+                - onchange="this.form.submit()": instrucción que envía el formulario en cuanto se elige una categoría.
+            ─────────────────────────────────────────────────────────── -->
     <section class="seccion-filtros">
-
-    <!-- Finaliza el contenedor semantico seccion-filtross, delimitando correctamente el area destinada a los controles de filtrado dentro de la estructura de la pagina -->
-    <!-- Cierra la seccion de filtros, indicando el final del bloque que contiene las opciones de refinamiento de busqueda -->
+        <select name="categoria" class="select-categoria" aria-label="Filtrar por categoría"
+            onchange="this.form.submit()">
+            <option value="">Todas las categorías</option>
+            {% for cat in categorias %}
+            <option value="{{ cat }}" {% if categoria==cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
     </section>
 
-    <!--Agrupa los elementos que representan cada documento o tutela, permitiendo su organizacion, maquetacion y futura carga dinamica desde el backend o con JavaScript -->
-    <!-- Contenedor principal donde se mostrara el listado dinamico de tutelas o documentos legales disponibles -->
-    <div class="listado-tutelas">
+</form>
 
-    <!-- Finaliza el div que agrupa los elementos del listado, manteniendo una estructura HTML organizada y preparada para renderizado dinamico -->
-    <!-- Cierra el contenedor del listado de tutelas, delimitando el bloque donde se muestran los documentos -->
-    </div>
+    <!-- ───────────────────────────────────────────────────────────
+        Elemento:           Listado de tarjetas (<div class="listado-tutelas">)
+        Comentario técnico: Renderiza la cuadrícula de tarjetas para todas las plantillas activas entregadas por el controlador.
+        Función técnica:    Muestra exclusivamente los 7 elementos aprobados por tarjeta (portada, nombre, versión, descripción, fecha, precio y botón Comprar) o un aviso si no hay resultados.
+        Rol arquitectónico: Presentación del catálogo público en la capa Vista (CU-05) sin lógica de negocio ni consultas SQL.
+        Diccionario:
+            - ciclo for (plantilla in plantillas): ciclo de Jinja2 que repite el bloque HTML por cada plantilla activa.
+            - portada_existe: indicador booleano enviado por el controlador para saber si la imagen existe en static/plantillas/.
+        ─────────────────────────────────────────────────────────── -->
+    <div class="listado-tutelas">
+        {% if plantillas %}
+            {% for plantilla in plantillas %}
+            <article class="tarjeta-plantilla">
+                {% if plantilla.portada_existe %}
+                <img src="{{ url_for('static', filename='plantillas/' + plantilla.portada) }}" alt="{{ plantilla.nombre }}" class="tarjeta-portada">
+                {% else %}
+                <div class="tarjeta-portada-placeholder">Sin portada</div>
+                {% endif %}
+
+        <div class="tarjeta-cuerpo">
+            <div class="tarjeta-encabezado">
+                <h2 class="tarjeta-nombre">{{ plantilla.nombre }}</h2>
+                <span class="tarjeta-version">v{{ plantilla.version }}</span>
+            </div>
+
+            <p class="tarjeta-descripcion">{{ plantilla.descripcion }}</p>
+
+            <div class="tarjeta-metadatos">
+                <span class="tarjeta-fecha">{{ plantilla.fecha_registro }}</span>
+                <span class="tarjeta-precio">{{ plantilla.precio_texto }}</span>
+            </div>
+
+            <a href="{{ url_for('comprar_plantilla', plantilla_id=plantilla.id) }}" class="boton-comprar">Comprar</a>
+        </div>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p class="mensaje-vacio">No se encontraron plantillas disponibles con los criterios seleccionados.</p>
+    {% endif %}
+</div>
 
 <!--Indica el cierre del bloque contenido, completando la herencia de la plantilla y devolviendo el control estructural a base.html -->
 <!-- Finaliza el bloque de contenido, cerrando la seccion que reemplaza el bloqye correspondiente en la plantilla base -->

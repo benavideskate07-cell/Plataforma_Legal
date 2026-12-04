@@ -307,3 +307,213 @@
 /* Funcion Tecnica Corta: Actua como el cierre definitivo del sistema de adaptacion pmovil para este archivo */
 /* DICCIONARIO: Cierre de At-Rule | Es la piez final que encapsula toda la logica del diseño movil | Verifique siemrpe que esta llave para no vañlidar el resto de la cascada de estilos */
 }
+
+
+/* ============================================================== */
+/* 4. FILTROS EN LÍNEA Y CUADRÍCULA DE TARJETAS (CU-05)           */
+/* ============================================================== */
+
+/* Elemento: .barra-busqueda-filtros */
+/* Comentario técnico: Alinea en línea la barra de búsqueda y el selector de categoría con separación uniforme. */
+/* Función técnica: Centra ambos controles horizontalmente y mantiene 40px de margen inferior. */
+/* Rol arquitectónico: Contenedor de diseño Flexbox para los controles de filtrado en la Vista (CU-05). */
+/* DICCIONARIO: Flexbox | Modelo de diseño CSS que alinea elementos en fila o columna de forma ordenada. */
+.barra-busqueda-filtros {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    max-width: 760px;
+    margin: 0 auto 40px auto;
+}
+
+.barra-busqueda-filtros .contenedor-busqueda {
+    margin: 0;
+    flex: 1;
+}
+
+/* Elemento: .select-categoria */
+/* Comentario técnico: Estiliza el selector de categoría con la misma altura (48px), borde y radio (8px) que el buscador. */
+/* Función técnica: Garantiza uniformidad visual entre la barra de búsqueda y el filtro de categoría. */
+/* Rol arquitectónico: Estilo del control de filtrado por categoría en la Vista (CU-05). */
+/* DICCIONARIO: Radio de borde (border-radius) | Curvatura de las esquinas de un elemento, fijada en 8px en LEGALIS. */
+.select-categoria {
+    height: 48px;
+    padding: 0 16px;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #1D1D1F;
+    font-size: 1rem;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.select-categoria:focus {
+    border-color: #1F4E79;
+}
+
+/* Elemento: .listado-tutelas */
+/* Comentario técnico: Organiza las tarjetas de plantillas activas en una cuadrícula adaptable. */
+/* Función técnica: Distribuye las tarjetas en columnas equilibradas con separación uniforme. */
+/* Rol arquitectónico: Contenedor principal del catálogo público en la Vista (CU-05). */
+/* DICCIONARIO: CSS Grid | Sistema de rejilla bidimensional para acomodar tarjetas en filas y columnas. */
+.listado-tutelas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+    max-width: 1200px;
+    margin: 0 auto 48px auto;
+}
+
+/* Elemento: .tarjeta-plantilla */
+/* Comentario técnico: Define el contenedor visual de cada plantilla activa con fondo blanco, borde sutil y esquinas redondeadas. */
+/* Función técnica: Agrupa la portada y los datos de la plantilla manteniendo el contenido dentro de sus límites. */
+/* Rol arquitectónico: Unidad visual de producto en la tienda pública (CU-05). */
+/* DICCIONARIO: Tarjeta (Card) | Bloque visual que resume la información de un elemento del catálogo. */
+.tarjeta-plantilla {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.tarjeta-portada {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background-color: #FAFAFA;
+}
+
+.tarjeta-portada-placeholder {
+    width: 100%;
+    height: 180px;
+    background-color: #FAFAFA;
+    color: #86868B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    border-bottom: 1px solid #E5E5E5;
+}
+
+.tarjeta-cuerpo {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 10px;
+}
+
+.tarjeta-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.tarjeta-nombre {
+    font-size: 1.1rem;
+    color: #1D1D1F;
+    margin: 0;
+    overflow-wrap: break-word;
+}
+
+.tarjeta-version {
+    font-size: 0.85rem;
+    color: #86868B;
+    white-space: nowrap;
+}
+
+/* Elemento: .tarjeta-descripcion */
+/* Comentario técnico: Controla el texto de descripción para que permanezca completamente dentro de la tarjeta. */
+/* Función técnica: Evita desbordamientos mediante saltos de línea y truncamiento visual a 3 líneas. */
+/* Rol arquitectónico: Regla de contención tipográfica en la Vista (CU-05). */
+/* DICCIONARIO: -webkit-line-clamp | Propiedad CSS que limita un párrafo a un número exacto de líneas visibles. */
+.tarjeta-descripcion {
+    font-size: 0.95rem;
+    color: #555555;
+    margin: 0;
+    line-height: 1.45;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.tarjeta-metadatos {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid #E5E5E5;
+}
+
+.tarjeta-fecha {
+    font-size: 0.8rem;
+    color: #86868B;
+}
+
+.tarjeta-precio {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #1D1D1F;
+}
+
+/* Elemento: .boton-comprar */
+/* Comentario técnico: Estiliza el botón de acción principal de cada tarjeta con la paleta institucional (#1F4E79). */
+/* Función técnica: Proporciona un enlace claro con efecto hover (#163A5C) y radio de 8px. */
+/* Rol arquitectónico: Disparador visual de compra en la tarjeta de la Vista (CU-05). */
+/* DICCIONARIO: Hover | Estado visual que se activa cuando el puntero del ratón pasa sobre el botón. */
+.boton-comprar {
+    display: block;
+    width: 100%;
+    text-align: center;
+    background-color: #1F4E79;
+    color: #FFFFFF;
+    text-decoration: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+}
+
+.boton-comprar:hover {
+    background-color: #163A5C;
+}
+
+.mensaje-vacio {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #86868B;
+    padding: 32px 16px;
+}
+
+/* Elemento: @media (max-width: 768px) para filtros y tarjetas */
+/* Comentario técnico: Adapta la barra de búsqueda, el filtro de categoría y la cuadrícula de tarjetas en pantallas móviles. */
+/* Función técnica: Apila el buscador y el selector al 100% de ancho y ajusta las tarjetas a una columna. */
+/* Rol arquitectónico: Adaptación responsiva de la Vista (CU-05) para dispositivos móviles. */
+/* DICCIONARIO: Media Query | Regla CSS que aplica estilos únicamente cuando la pantalla cumple una condición de tamaño. */
+@media (max-width: 768px) {
+    .barra-busqueda-filtros {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0 16px;
+    }
+
+    .seccion-filtros,
+    .select-categoria {
+        width: 100%;
+    }
+
+    .listado-tutelas {
+        grid-template-columns: 1fr;
+        padding: 0 16px;
+    }
+}

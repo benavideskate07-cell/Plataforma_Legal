@@ -122,6 +122,8 @@ from database.conexion import inicializar_bd
 #   - MVC: forma de organizar un programa en Modelo, Vista y Controlador.
 # ───────────────────────────────────────────────────────────
 from logic.usuario import Usuario
+import os
+from logic.plantilla import Plantilla
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           app = Flask(__name__)
@@ -467,19 +469,90 @@ def registro():
 # ==============================================================
 
 # ───────────────────────────────────────────────────────────
+# >>> INICIO ADENDO INCREMENTO 5
+# ───────────────────────────────────────────────────────────
 # Elemento:           @app.route('/') y def inicio()
-# Comentario técnico: Conecta la ruta raíz "/" (la página principal) con la función inicio.
-# Función técnica:    Mostrar la página principal del sitio con la pantalla index.html.
-# Rol arquitectónico: Función de ruta de la página principal.
+# Comentario técnico: Conecta la ruta raíz "/" (la página principal) con la función inicio, consultando las plantillas activas y preparándolas para la tienda en index.html.
+# Función técnica:    Recibe los parámetros opcionales busqueda y categoria desde request.args, invoca Plantilla.listar_activas(busqueda, categoria), formatea precio_texto y verifica portada_existe en static/plantillas/, y devuelve render_template('index.html', ...). Si ocurre ERROR_BD, emite un mensaje flash y entrega una lista vacía.
+# Rol arquitectónico: Controlador de la página principal (CU-05) bajo arquitectura MVC; no ejecuta SQL ni valida reglas de negocio.
 # Diccionario:
-#   - '/': ruta raíz; es la dirección que se abre al entrar al sitio.
-#   - endpoint: nombre interno de la ruta; aquí es "inicio" y se usa en url_for('inicio').
-#   - render_template('index.html'): arma la pantalla con el molde index.html de la carpeta templates.
-#   - return: termina la función y entrega la pantalla al navegador.
+#   - GET: método HTTP utilizado para solicitar y mostrar una página web.
+#   - request.args: diccionario de Flask que contiene los parámetros enviados en la URL (por ejemplo ?busqueda=contrato).
+#   - render_template: función de Flask que combina una plantilla HTML con los datos enviados por el controlador.
+#   - flash: función de Flask para enviar mensajes temporales de aviso o error a la siguiente pantalla.
+#   - ERROR_BD: código de control devuelto por el Modelo cuando falla la base de datos SQLite.
+#   - precio_texto: precio formateado en pesos colombianos legibles para mostrar en la vista.
+#   - portada_existe: valor booleano que indica si el archivo de imagen existe físicamente en static/plantillas/.
 # ───────────────────────────────────────────────────────────
 @app.route('/')
 def inicio():
-    return render_template('index.html')
+    # Captura los filtros opcionales enviados por el navegador en la URL,
+    # asignando cadena vacía si no fueron enviados.
+    busqueda = request.args.get('busqueda', '')
+    categoria = request.args.get('categoria', '')
+
+    # Invoca al Modelo para obtener únicamente las plantillas en estado ACTIVO
+    # aplicando los filtros opcionales de búsqueda y categoría.
+    exito, resultado = Plantilla.listar_activas(busqueda=busqueda, categoria=categoria)
+
+    # Si el Modelo reporta un error de base de datos, se informa mediante flash
+    # y se asigna una lista vacía para que la página principal cargue sin fallar.
+    if not exito:
+        flash("No se pudo cargar el catálogo en este momento. Intente nuevamente más tarde.", "error")
+        plantillas_preparadas = []
+    else:
+        # Prepara cada plantilla activa con los datos de presentación requeridos por la vista.
+        plantillas_preparadas = []
+        for item in resultado:
+            # Formatea el precio numérico en pesos colombianos legibles (ej. $25.000).
+            precio_num = item.get("precio", 0) or 0
+            precio_texto = f"${precio_num:,.0f}".replace(",", ".")
+
+            # Verifica si el archivo de portada existe físicamente en static/plantillas/.
+            nombre_portada = item.get("portada", "")
+            ruta_portada = os.path.join(app.root_path, "static", "plantillas", nombre_portada) if nombre_portada else ""
+            portada_existe = bool(nombre_portada and os.path.isfile(ruta_portada))
+
+            # Agrega el diccionario preparado para la tarjeta de la tienda.
+            plantillas_preparadas.append({
+                "id": item.get("id"),
+                "nombre": item.get("nombre"),
+                "version": item.get("version"),
+                "descripcion": item.get("descripcion"),
+                "categoria": item.get("categoria"),
+                "precio": precio_num,
+                "precio_texto": precio_texto,
+                "portada": nombre_portada,
+                "portada_existe": portada_existe,
+                "fecha_registro": item.get("fecha_registro"),
+            })
+
+    # Renderiza la página principal entregando las plantillas activas, los filtros actuales
+    # y la lista de categorías válidas definidas en el Modelo.
+    return render_template(
+        'index.html',
+        plantillas=plantillas_preparadas,
+        busqueda=busqueda.strip(),
+        categoria=categoria,
+        categorias=Plantilla.CATEGORIAS_VALIDAS,
+    )
+
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           @app.route('/comprar/<int:plantilla_id>') y def comprar_plantilla(plantilla_id)
+# Comentario técnico: Ruta temporal para atender el clic en el botón "Comprar" de una tarjeta en la página principal.
+# Función técnica:    Recibe el identificador de la plantilla seleccionada y renderiza temporalmente base.html. En el siguiente incremento se actualizará para dirigir a la página del documento.
+# Rol arquitectónico: Punto de entrada temporal del flujo de compra en la capa Controlador (CU-05) sin lógica de pagos ni transacciones.
+# Diccionario:
+#   - <int:plantilla_id>: parámetro numérico capturado desde la URL.
+#   - render_template('base.html'): renderiza la plantilla base de forma temporal.
+# ───────────────────────────────────────────────────────────
+@app.route('/comprar/<int:plantilla_id>')
+def comprar_plantilla(plantilla_id):
+    # Comportamiento temporal para CU-05: redirige a base.html mientras se implementa
+    # la página del documento en el siguiente incremento.
+    return render_template('base.html')
+# <<< FIN ADENDO INCREMENTO 5
 
 # ==============================================================
 # RUTA:PREGUNTAS FRECUENTES
