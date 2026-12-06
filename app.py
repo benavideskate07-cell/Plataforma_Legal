@@ -219,6 +219,28 @@ app.register_blueprint(documento_bp)
 app.add_url_rule('/', endpoint='inicio', view_func=app.view_functions['documento.inicio'])
 # <<< FIN ADENDO INCREMENTO 6
 
+# >>> INICIO ADENDO INCREMENTO CU-07 — Registro de Blueprint de compra (Controlador)
+# ───────────────────────────────────────────────────────────
+# Elemento:           from controllers.compra import compra_bp
+# Comentario técnico: Importa el Blueprint de compra simulada y descarga autorizada definido en controllers/compra.py.
+# Función técnica:    Pone disponible compra_bp en app.py exclusivamente para su registro en la aplicación Flask.
+# Rol arquitectónico: Conexión modular del Blueprint CU-07 sin trasladar lógica ni rutas a app.py.
+# Diccionario:
+#   - compra_bp: Blueprint que agrupa las rutas de compra y descarga de documentos.
+# ───────────────────────────────────────────────────────────
+from controllers.compra import compra_bp
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           app.register_blueprint(compra_bp)
+# Comentario técnico: Registra el Blueprint compra_bp en la instancia principal de la aplicación Flask.
+# Función técnica:    Activa las rutas /comprar/<id_texto> y /descargar/<id_texto> definidas en controllers/compra.py.
+# Rol arquitectónico: Registro centralizado de Blueprints en app.py manteniendo la separación MVC.
+# Diccionario:
+#   - register_blueprint: método de Flask que acopla un Blueprint a la aplicación principal.
+# ───────────────────────────────────────────────────────────
+app.register_blueprint(compra_bp)
+# <<< FIN ADENDO INCREMENTO CU-07
+
 # ==============================================================
 # RUTAS — INCREMENTO: REGISTRAR CLIENTE
 # ==============================================================

@@ -6,7 +6,8 @@
 # ═══════════════════════════════════════════════════════════
 
 import os
-from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from logic.compra import Compra
 from logic.plantilla import Plantilla
 
 # >>> INICIO ADENDO INCREMENTO 6
@@ -143,5 +144,66 @@ def ver_documento(id_texto):
         "fecha_registro": resultado.get("fecha_registro"),
     }
 
-    return render_template('documento.html', plantilla=plantilla_vista)
+    # ───────────────────────────────────────────────────────────
+    # Incremento CU-07: Verificación de compra previa para usuarios autenticados
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           ya_comprada = False
+    # Comentario técnico: Inicializa el indicador de compra previa en False por defecto para visitantes o usuarios sin compra.
+    # Función técnica:    Garantiza que la Vista reciba siempre la bandera ya_comprada sin alterar el flujo de visitantes.
+    # Rol arquitectónico: Preparación de estado de compra en la capa Controlador (CU-07).
+    # Diccionario:
+    #   - ya_comprada: booleano que indica si el usuario autenticado ya adquirió la plantilla.
+    # ───────────────────────────────────────────────────────────
+    ya_comprada = False
+
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           usuario_id = session.get('cliente_id')
+    # Comentario técnico: Lee el identificador del usuario autenticado desde la sesión si existe.
+    # Función técnica:    Permite distinguir entre visitante (None) y usuario autenticado sin bloquear el acceso público.
+    # Rol arquitectónico: Verificación condicional de sesión en la ruta pública del documento.
+    # Diccionario:
+    #   - session.get('cliente_id'): devuelve el id del usuario autenticado o None si es visitante.
+    # ───────────────────────────────────────────────────────────
+    usuario_id = session.get('cliente_id')
+
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           if usuario_id:
+    # Comentario técnico: Comprueba si existe un usuario autenticado antes de consultar compras previas.
+    # Función técnica:    Evita consultar la tabla compras cuando quien visita la página es un usuario anónimo.
+    # Rol arquitectónico: Control de casos A, B y C de CU-07 en la capa Controlador.
+    # Diccionario:
+    #   - if usuario_id: condición verdadera únicamente cuando hay sesión autenticada.
+    # ───────────────────────────────────────────────────────────
+    if usuario_id:
+        # ───────────────────────────────────────────────────────────
+        # Elemento:           exito_compra, resultado_compra = Compra.ya_fue_comprada(usuario_id, id_plantilla)
+        # Comentario técnico: Consulta al Modelo Compra si el usuario autenticado ya adquirió esta plantilla.
+        # Función técnica:    Obtiene (True, True) si ya fue comprada, (True, False) si no, o (False, ERROR_BD) si falló SQLite.
+        # Rol arquitectónico: Integración de verificación inicial de compra en la capa Controlador (CU-07).
+        # Diccionario:
+        #   - Compra.ya_fue_comprada: método del Modelo Compra que valida la combinación usuario_id + plantilla_id.
+        # ───────────────────────────────────────────────────────────
+        exito_compra, resultado_compra = Compra.ya_fue_comprada(usuario_id, id_plantilla)
+
+        # ───────────────────────────────────────────────────────────
+        # Elemento:           if exito_compra:
+        # Comentario técnico: Verifica que la consulta al Modelo Compra haya terminado sin error técnico.
+        # Función técnica:    Asigna el booleano devuelto por el Modelo a ya_comprada solo cuando la consulta fue exitosa.
+        # Rol arquitectónico: Validación de respuesta del Modelo en la capa Controlador.
+        # Diccionario:
+        #   - exito_compra: booleano True cuando la consulta SQLite se ejecutó correctamente.
+        # ───────────────────────────────────────────────────────────
+        if exito_compra:
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           ya_comprada = resultado_compra
+            # Comentario técnico: Guarda en ya_comprada el resultado booleano entregado por el Modelo Compra.
+            # Función técnica:    Permite que documento.html muestre «Esta plantilla ya fue comprada» o el botón «Comprar».
+            # Rol arquitectónico: Transferencia de estado de compra hacia la capa Vista.
+            # Diccionario:
+            #   - resultado_compra: True si el usuario ya compró la plantilla; False en caso contrario.
+            # ───────────────────────────────────────────────────────────
+            ya_comprada = resultado_compra
+
+    return render_template('documento.html', plantilla=plantilla_vista, ya_comprada=ya_comprada)
+    # FIN INCREMENTO CU-07
 # <<< FIN ADENDO INCREMENTO 6
