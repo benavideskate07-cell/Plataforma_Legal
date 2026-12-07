@@ -289,6 +289,11 @@
                             {% if session.get('rol') == 'ADMINISTRADOR' %}
                             <a href="{{ url_for('catalogo.listado') }}" class="enlace-menu-desplegable">Gestionar catálogo</a>
                             {% endif %}
+                            <!-- >>> INICIO ADENDO INCREMENTO CU-08 -->
+                            {% if session.get('rol') == 'CLIENTE' %}
+                            <a href="{{ url_for('compra.panel_cliente') }}" class="enlace-menu-desplegable">Panel del cliente</a>
+                            {% endif %}
+                            <!-- <<< FIN ADENDO INCREMENTO CU-08 -->
 
                             <!-- Ruta final — se conecta a /cerrar-sesion en la guía de la Capa Controlador -->
                             <!-- a: Elemento HTML utilizado para crear un enlace de navegación.

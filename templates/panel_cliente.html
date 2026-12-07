@@ -1,0 +1,114 @@
+<!-- >>> INICIO ADENDO INCREMENTO CU-08 -->
+<!-- ───────────────────────────────────────────────────────────
+    Elemento:           Plantilla templates/panel_cliente.html
+    Comentario técnico: Muestra el historial consolidado de compras e intentos fallidos del cliente autenticado.
+    Función técnica:    Presenta filtros combinables por nombre, estado y orden de fecha, junto con la tabla Fecha | Plantilla | Estado | Acción.
+    Rol arquitectónico: Capa Vista del Caso de Uso CU-08 (Panel del Cliente) bajo arquitectura MVC.
+    Diccionario:
+        - registros: lista de compras exitosas e intentos fallidos de plantillas activas.
+        - sin_filtros: bandera que distingue entre historial vacío inicial (FA 5.1) y filtros sin coincidencias (FA 7.2).
+    ─────────────────────────────────────────────────────────── -->
+{% extends "base.html" %}
+
+{% block titulo_pestana %}Panel del Cliente - Legalis{% endblock %}
+
+{% block estilos_adicionales %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/panel_cliente.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<section class="panel-cliente">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% if mensajes %}
+            {% for categoria, texto in mensajes %}
+            <div class="panel-alerta panel-alerta-{{ categoria }}" role="alert">{{ texto }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <header class="panel-encabezado">
+        <h1 class="panel-titulo">Panel del Cliente</h1>
+        <p class="panel-subtitulo">Consulte el historial de sus compras e intentos de adquisición de plantillas legales.</p>
+    </header>
+
+    <form method="GET" action="{{ url_for('compra.panel_cliente') }}" class="panel-filtros">
+        <div class="panel-campo">
+            <label for="filtro-nombre" class="panel-etiqueta">Nombre de plantilla</label>
+            <input type="text" id="filtro-nombre" name="nombre" value="{{ nombre }}" placeholder="Buscar por nombre..." class="panel-input">
+        </div>
+
+        <div class="panel-campo">
+            <label for="filtro-estado" class="panel-etiqueta">Estado</label>
+            <select id="filtro-estado" name="estado" class="panel-select">
+                <option value="Todos" {% if estado == 'Todos' %}selected{% endif %}>Todos</option>
+                <option value="Éxito" {% if estado == 'Éxito' %}selected{% endif %}>Éxito</option>
+                <option value="No procesado" {% if estado == 'No procesado' %}selected{% endif %}>No procesado</option>
+                <option value="Excepción del sistema" {% if estado == 'Excepción del sistema' %}selected{% endif %}>Excepción del sistema</option>
+            </select>
+        </div>
+
+        <div class="panel-campo">
+            <label for="filtro-orden" class="panel-etiqueta">Ordenar por fecha</label>
+            <select id="filtro-orden" name="orden" class="panel-select">
+                <option value="DESC" {% if orden == 'DESC' %}selected{% endif %}>Más reciente primero (Desc.)</option>
+                <option value="ASC" {% if orden == 'ASC' %}selected{% endif %}>Más antigua primero (Asc.)</option>
+            </select>
+        </div>
+
+        <div class="panel-botones-filtro">
+            <button type="submit" class="panel-boton-primario">Filtrar</button>
+            <a href="{{ url_for('compra.panel_cliente') }}" class="panel-boton-secundario">Limpiar filtros</a>
+        </div>
+    </form>
+
+    {% if registros %}
+    <div class="panel-tabla-contenedor">
+        <table class="panel-tabla">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Plantilla</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in registros %}
+                <tr>
+                    <td>{{ item.fecha }}</td>
+                    <td>{{ item.plantilla_nombre }}</td>
+                    <td>
+                        {% if item.estado == 'Éxito' %}
+                        <span class="badge-estado badge-exito">Éxito</span>
+                        {% elif item.estado == 'No procesado' %}
+                        <span class="badge-estado badge-no-procesado">No procesado</span>
+                        {% else %}
+                        <span class="badge-estado badge-excepcion">Excepción del sistema</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.estado == 'Éxito' %}
+                        <a href="{{ url_for('compra.descargar_documento', id_texto=item.plantilla_id) }}" class="panel-boton-descargar">Descargar</a>
+                        {% else %}
+                        <span class="panel-sin-accion">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="panel-vacio">
+        {% if sin_filtros %}
+        <p class="panel-vacio-titulo">Aún no tiene registros de compras o intentos.</p>
+        <p class="panel-vacio-texto">Explore el catálogo de plantillas legales para adquirir su primer documento.</p>
+        {% else %}
+        <p class="panel-vacio-titulo">No se encontraron resultados para los filtros aplicados.</p>
+        <p class="panel-vacio-texto">Intente con otros criterios o limpie los filtros para ver todo su historial.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+<!-- <<< FIN ADENDO INCREMENTO CU-08 -->

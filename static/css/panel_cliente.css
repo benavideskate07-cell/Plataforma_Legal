@@ -1,0 +1,200 @@
+/* >>> INICIO ADENDO INCREMENTO CU-08 */
+/* Elemento: .panel-cliente */
+/* Comentario técnico: Contenedor principal del Panel del Cliente centrado con ancho máximo de lectura. */
+/* Función técnica: Organiza el encabezado, filtros y tabla de historial de compras. */
+/* Rol arquitectónico: Estilos de presentación del Caso de Uso CU-08. */
+/* DICCIONARIO: panel-cliente | Sección principal de la vista panel_cliente.html. */
+.panel-cliente {
+    max-width: 1080px;
+    margin: 32px auto;
+    padding: 0 20px;
+}
+
+.panel-alerta {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    background-color: #FDECEA;
+    color: #B71C1C;
+    border: 1px solid #F5C6CB;
+}
+
+.panel-encabezado {
+    margin-bottom: 20px;
+}
+
+.panel-titulo {
+    margin: 0 0 6px 0;
+    font-size: 1.75rem;
+    color: #1F4E79;
+}
+
+.panel-subtitulo {
+    margin: 0;
+    font-size: 0.98rem;
+    color: #666666;
+}
+
+.panel-filtros {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 1.4fr auto;
+    gap: 14px;
+    align-items: end;
+}
+
+.panel-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.panel-etiqueta {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #333333;
+}
+
+.panel-input,
+.panel-select {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    background-color: #FAFAFA;
+    color: #333333;
+    font-size: 0.95rem;
+}
+
+.panel-botones-filtro {
+    display: flex;
+    gap: 10px;
+}
+
+.panel-boton-primario,
+.panel-boton-descargar {
+    display: inline-block;
+    padding: 10px 18px;
+    border-radius: 8px;
+    background-color: #1F4E79;
+    color: #FFFFFF;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.92rem;
+    border: none;
+    cursor: pointer;
+}
+
+.panel-boton-primario:hover,
+.panel-boton-descargar:hover {
+    background-color: #163A5C;
+}
+
+.panel-boton-secundario {
+    display: inline-block;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background-color: #F5F5F7;
+    color: #333333;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.92rem;
+    border: 1px solid #E5E5E5;
+}
+
+.panel-boton-secundario:hover {
+    background-color: #E8EEF4;
+}
+
+.panel-tabla-contenedor {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.panel-tabla {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.panel-tabla th,
+.panel-tabla td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #E5E5E5;
+    color: #333333;
+    font-size: 0.95rem;
+}
+
+.panel-tabla th {
+    background-color: #FAFAFA;
+    font-weight: 700;
+    color: #1F4E79;
+}
+
+.badge-estado {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.badge-exito {
+    background-color: #E8F5E9;
+    color: #2E7D32;
+}
+
+.badge-no-procesado {
+    background-color: #EEEEEE;
+    color: #666666;
+}
+
+.badge-excepcion {
+    background-color: #FFF3E0;
+    color: #E65100;
+}
+
+.panel-sin-accion {
+    color: #666666;
+    font-weight: 600;
+}
+
+.panel-vacio {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    padding: 36px 24px;
+    text-align: center;
+}
+
+.panel-vacio-titulo {
+    margin: 0 0 8px 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #333333;
+}
+
+.panel-vacio-texto {
+    margin: 0;
+    color: #666666;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 900px) {
+    .panel-filtros {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-botones-filtro {
+        justify-content: stretch;
+    }
+}
+/* <<< FIN ADENDO INCREMENTO CU-08 */

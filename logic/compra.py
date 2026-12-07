@@ -1072,3 +1072,131 @@ class Compra:
                 #   - close(): método que cierra el canal de comunicación con la base de datos.
                 # ───────────────────────────────────────────────────────────
                 conexion.close()
+
+    # >>> INICIO ADENDO INCREMENTO CU-08
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           @classmethod def registrar_intento_fallido(cls, usuario_id, plantilla_id, estado):
+    # Comentario técnico: Registra un intento de compra no exitoso en la tabla independiente intentos_compra.
+    # Función técnica:    Valida estado permitido (NO_APROBADO o EXCEPCION), verifica plantilla ACTIVA y ausencia de compra exitosa previa antes de insertar.
+    # Rol arquitectónico: Persistencia de intentos fallidos en la capa Modelo (CU-08).
+    # Diccionario:
+    #   - intentos_compra: tabla independiente que almacena múltiples intentos fallidos sin restricción UNIQUE.
+    #   - NO_APROBADO: estado técnico de pago no procesado.
+    #   - EXCEPCION: estado técnico de excepción del sistema.
+    # ───────────────────────────────────────────────────────────
+    @classmethod
+    def registrar_intento_fallido(cls, usuario_id, plantilla_id, estado):
+        from database.conexion import obtener_conexion
+        if estado not in ("NO_APROBADO", "EXCEPCION"):
+            return False, None
+        conexion = None
+        try:
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+            cursor.execute("SELECT id, estado FROM plantillas WHERE id = ?", (plantilla_id,))
+            fila_plantilla = cursor.fetchone()
+            if fila_plantilla is None:
+                return False, cls.NO_EXISTE
+            if fila_plantilla["estado"] != "ACTIVO":
+                return False, None
+            cursor.execute("SELECT id FROM compras WHERE usuario_id = ? AND plantilla_id = ?", (usuario_id, plantilla_id))
+            if cursor.fetchone() is not None:
+                return False, cls.DUPLICADA
+            cursor.execute("INSERT INTO intentos_compra (usuario_id, plantilla_id, estado) VALUES (?, ?, ?)", (usuario_id, plantilla_id, estado))
+            conexion.commit()
+            return True, None
+        except sqlite3.Error as error_bd:
+            print(f"# Error al registrar intento fallido: {error_bd}")
+            if conexion:
+                conexion.rollback()
+            return False, cls.ERROR_BD
+        finally:
+            if conexion:
+                conexion.close()
+
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           @classmethod def consultar_historial_cliente(cls, usuario_id, nombre=None, estado=None, orden="DESC"):
+    # Comentario técnico: Consulta de forma consolidada las compras exitosas y los intentos fallidos del cliente autenticado.
+    # Función técnica:    Ejecuta UNION ALL entre compras e intentos_compra filtrando plantillas ACTIVO y aplicando filtros opcionales parametrizados sin exponer archivo_word.
+    # Rol arquitectónico: Consulta principal del Panel del Cliente en la capa Modelo (CU-08).
+    # Diccionario:
+    #   - UNION ALL: operador SQL que combina filas de dos consultas sin eliminar registros independientes.
+    #   - ACTIVO: estado obligatorio de la plantilla para aparecer en el historial (RN04).
+    # ───────────────────────────────────────────────────────────
+    @classmethod
+    def consultar_historial_cliente(cls, usuario_id, nombre=None, estado=None, orden="DESC"):
+        from database.conexion import obtener_conexion
+        conexion = None
+        try:
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+            sql_base = (
+                "SELECT fecha, plantilla_id, plantilla_nombre, estado FROM ("
+                "SELECT c.fecha_compra AS fecha, p.id AS plantilla_id, p.nombre AS plantilla_nombre, 'Éxito' AS estado "
+                "FROM compras c INNER JOIN plantillas p ON c.plantilla_id = p.id "
+                "WHERE c.usuario_id = ? AND p.estado = 'ACTIVO' "
+                "UNION ALL "
+                "SELECT i.fecha_intento AS fecha, p.id AS plantilla_id, p.nombre AS plantilla_nombre, "
+                "CASE i.estado WHEN 'NO_APROBADO' THEN 'No procesado' ELSE 'Excepción del sistema' END AS estado "
+                "FROM intentos_compra i INNER JOIN plantillas p ON i.plantilla_id = p.id "
+                "WHERE i.usuario_id = ? AND p.estado = 'ACTIVO'"
+                ") AS historial"
+            )
+            condiciones = []
+            parametros = [usuario_id, usuario_id]
+            nombre_limpio = nombre.strip() if isinstance(nombre, str) else ""
+            if len(nombre_limpio) > 0:
+                condiciones.append("plantilla_nombre LIKE ? ESCAPE '\\'")
+                nombre_escapado = nombre_limpio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                parametros.append(f"%{nombre_escapado}%")
+            estados_validos = ("Éxito", "No procesado", "Excepción del sistema")
+            if estado in estados_validos:
+                condiciones.append("estado = ?")
+                parametros.append(estado)
+            if condiciones:
+                sql_base += " WHERE " + " AND ".join(condiciones)
+            direccion = "ASC" if isinstance(orden, str) and orden.strip().upper() == "ASC" else "DESC"
+            sql_base += f" ORDER BY fecha {direccion}"
+            cursor.execute(sql_base, tuple(parametros))
+            filas = cursor.fetchall()
+            registros = [{"fecha": fila["fecha"], "plantilla_id": fila["plantilla_id"], "plantilla_nombre": fila["plantilla_nombre"], "estado": fila["estado"]} for fila in filas]
+            return True, registros
+        except sqlite3.Error as error_bd:
+            print(f"# Error al consultar historial del cliente: {error_bd}")
+            return False, cls.ERROR_BD
+        finally:
+            if conexion:
+                conexion.close()
+
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           @classmethod def validar_descarga_cliente(cls, usuario_id, plantilla_id):
+    # Comentario técnico: Verifica compra exitosa, propiedad del usuario y estado ACTIVO de la plantilla antes de autorizar descarga.
+    # Función técnica:    Retorna el nombre lógico del archivo Word y nombre comercial únicamente si se cumplen las tres condiciones (RN11).
+    # Rol arquitectónico: Validación integral de descarga autorizada en la capa Modelo (CU-08).
+    # Diccionario:
+    #   - validar_descarga_cliente: método que centraliza la autorización de descarga desde el Panel del Cliente.
+    # ───────────────────────────────────────────────────────────
+    @classmethod
+    def validar_descarga_cliente(cls, usuario_id, plantilla_id):
+        from database.conexion import obtener_conexion
+        conexion = None
+        try:
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+            sql = (
+                "SELECT p.archivo_word, p.nombre "
+                "FROM compras c INNER JOIN plantillas p ON c.plantilla_id = p.id "
+                "WHERE c.usuario_id = ? AND c.plantilla_id = ? AND p.estado = 'ACTIVO'"
+            )
+            cursor.execute(sql, (usuario_id, plantilla_id))
+            fila = cursor.fetchone()
+            if fila is None:
+                return False, cls.NO_EXISTE
+            return True, {"archivo_word": fila["archivo_word"], "nombre": fila["nombre"]}
+        except sqlite3.Error as error_bd:
+            print(f"# Error al validar descarga del cliente: {error_bd}")
+            return False, cls.ERROR_BD
+        finally:
+            if conexion:
+                conexion.close()
+    # <<< FIN ADENDO INCREMENTO CU-08

@@ -7,6 +7,9 @@
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           import os
+# >>> INICIO ADENDO INCREMENTO CU-08
+from datetime import datetime
+# <<< FIN ADENDO INCREMENTO CU-08
 # Comentario técnico: Importa el módulo del sistema operativo para comprobar la existencia de archivos en el servidor.
 # Función técnica:    Permite construir la ruta segura hacia RUTA_WORD_PRIVADA y verificar si el archivo Word existe antes de enviarlo.
 # Rol arquitectónico: Dependencia de apoyo de la capa Controlador para validar archivos privados sin exponer rutas al navegador.
@@ -14,6 +17,9 @@
 #   - os: módulo estándar de Python para operar con rutas y archivos del sistema operativo.
 # ───────────────────────────────────────────────────────────
 import os
+# >>> INICIO ADENDO INCREMENTO CU-08
+from datetime import datetime
+# <<< FIN ADENDO INCREMENTO CU-08
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           from flask import Blueprint, flash, make_response, redirect, render_template, request, send_from_directory, session, url_for
@@ -29,6 +35,9 @@ from flask import Blueprint, current_app, flash, make_response, redirect, render
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           from auxiliares_controlador import requiere_sesion
+# >>> INICIO ADENDO INCREMENTO CU-08
+from auxiliares_controlador import requiere_rol
+# <<< FIN ADENDO INCREMENTO CU-08
 # Comentario técnico: Importa la función de apoyo que verifica si existe una sesión autenticada.
 # Función técnica:    Redirige a /ingreso cuando el usuario no ha iniciado sesión, antes de ejecutar cualquier lógica de ruta.
 # Rol arquitectónico: Barrera de autenticación obligatoria en la capa Controlador.
@@ -36,6 +45,9 @@ from flask import Blueprint, current_app, flash, make_response, redirect, render
 #   - requiere_sesion: función que devuelve una redirección a ingreso si no hay sesión, o None si está autenticado.
 # ───────────────────────────────────────────────────────────
 from auxiliares_controlador import requiere_sesion
+# >>> INICIO ADENDO INCREMENTO CU-08
+from auxiliares_controlador import requiere_rol
+# <<< FIN ADENDO INCREMENTO CU-08
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           from database.config import RUTA_WORD_PRIVADA
@@ -635,11 +647,17 @@ def procesar_simulacion_pago(id_texto):
 
 
     if opcion == "no_aprobado":
+        # >>> INICIO ADENDO INCREMENTO CU-08
+        Compra.registrar_intento_fallido(usuario_id, plantilla_id, "NO_APROBADO")
+        # <<< FIN ADENDO INCREMENTO CU-08
         respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada="no_aprobado", estado_alerta="error", mensaje_alerta="Pago no aprobado. Puede intentar nuevamente con otra opción."))
         return _sin_cache(respuesta)
 
 
     if opcion == "excepcion":
+        # >>> INICIO ADENDO INCREMENTO CU-08
+        Compra.registrar_intento_fallido(usuario_id, plantilla_id, "EXCEPCION")
+        # <<< FIN ADENDO INCREMENTO CU-08
         respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada="excepcion", estado_alerta="advertencia", mensaje_alerta="Excepción del sistema. Ocurrió un error durante el procesamiento del pago."))
         return _sin_cache(respuesta)
 
@@ -746,13 +764,53 @@ def descargar_documento(id_texto):
         return redirect(url_for('documento.inicio'))
 
     # ───────────────────────────────────────────────────────────
-    # Elemento:           exito_cmp, resultado_cmp = Compra.obtener_compra_para_descarga(usuario_id, plantilla_id)
+    # Elemento:           # >>> INICIO ADENDO INCREMENTO CU-08
+    exito_val, resultado_val = Compra.validar_descarga_cliente(usuario_id, plantilla_id)
+    if not exito_val:
+        mensaje = "No tiene autorización para descargar este documento o la plantilla no está activa." if resultado_val == Compra.NO_EXISTE else "Ocurrió un error al verificar su compra. Intente nuevamente más tarde."
+        flash(mensaje, "error")
+        return redirect(url_for('compra.panel_cliente'))
+    nombre_archivo = os.path.basename(resultado_val["archivo_word"]) if resultado_val.get("archivo_word") else ""
+    nombre_comercial = resultado_val.get("nombre", "")
+    if not nombre_archivo:
+        flash("No se pudo localizar el archivo del documento solicitado.", "error")
+        return redirect(url_for('compra.panel_cliente'))
+    ruta_completa = os.path.join(RUTA_WORD_PRIVADA, nombre_archivo)
+    if not os.path.isfile(ruta_completa):
+        flash("El archivo del documento no se encuentra disponible en este momento.", "error")
+        return redirect(url_for('compra.panel_cliente'))
+    nombre_descarga = f"{nombre_comercial}.docx" if nombre_comercial else "documento.docx"
+    respuesta = make_response(send_from_directory(RUTA_WORD_PRIVADA, nombre_archivo, as_attachment=True, download_name=nombre_descarga))
+    return _sin_cache(respuesta)
+    # <<< FIN ADENDO INCREMENTO CU-08
+
+    exito_cmp, resultado_cmp = Compra.obtener_compra_para_descarga(usuario_id, plantilla_id)
     # Comentario técnico: Consulta al Modelo Compra si el usuario autenticado es el comprador de la plantilla solicitada.
     # Función técnica:    Verifica la propiedad de la compra antes de cualquier acceso al archivo físico.
     # Rol arquitectónico: Autorización de descarga delegada al Modelo Compra (MVC).
     # Diccionario:
     #   - obtener_compra_para_descarga: método de Compra que devuelve (True, dict) si el usuario compró la plantilla.
     # ───────────────────────────────────────────────────────────
+    # >>> INICIO ADENDO INCREMENTO CU-08
+    exito_val, resultado_val = Compra.validar_descarga_cliente(usuario_id, plantilla_id)
+    if not exito_val:
+        mensaje = "No tiene autorización para descargar este documento o la plantilla no está activa." if resultado_val == Compra.NO_EXISTE else "Ocurrió un error al verificar su compra. Intente nuevamente más tarde."
+        flash(mensaje, "error")
+        return redirect(url_for('compra.panel_cliente'))
+    nombre_archivo = os.path.basename(resultado_val["archivo_word"]) if resultado_val.get("archivo_word") else ""
+    nombre_comercial = resultado_val.get("nombre", "")
+    if not nombre_archivo:
+        flash("No se pudo localizar el archivo del documento solicitado.", "error")
+        return redirect(url_for('compra.panel_cliente'))
+    ruta_completa = os.path.join(RUTA_WORD_PRIVADA, nombre_archivo)
+    if not os.path.isfile(ruta_completa):
+        flash("El archivo del documento no se encuentra disponible en este momento.", "error")
+        return redirect(url_for('compra.panel_cliente'))
+    nombre_descarga = f"{nombre_comercial}.docx" if nombre_comercial else "documento.docx"
+    respuesta = make_response(send_from_directory(RUTA_WORD_PRIVADA, nombre_archivo, as_attachment=True, download_name=nombre_descarga))
+    return _sin_cache(respuesta)
+    # <<< FIN ADENDO INCREMENTO CU-08
+
     exito_cmp, resultado_cmp = Compra.obtener_compra_para_descarga(usuario_id, plantilla_id)
 
     # ───────────────────────────────────────────────────────────
@@ -942,9 +1000,41 @@ def descargar_documento(id_texto):
 # Diccionario:
 #   - panel_cliente: endpoint temporal reservado para el incremento futuro del panel del cliente.
 # ───────────────────────────────────────────────────────────
+# >>> INICIO ADENDO INCREMENTO CU-08
 @compra_bp.route('/panel-cliente', methods=['GET'])
 def panel_cliente():
-    redireccion = requiere_sesion()
+    redireccion = requiere_rol('CLIENTE')
     if redireccion:
         return redireccion
-    return _sin_cache(make_response("Panel del cliente (en construcción).", 200))
+    usuario_id = session.get('cliente_id')
+    nombre = request.args.get('nombre', '')
+    estado = request.args.get('estado', 'Todos')
+    orden = request.args.get('orden', 'DESC')
+    exito, resultado = Compra.consultar_historial_cliente(usuario_id, nombre=nombre, estado=estado, orden=orden)
+    registros = []
+    if not exito:
+        flash("Ocurrió un error al consultar el historial de compras. Intente nuevamente más tarde.", "error")
+    else:
+        for item in resultado:
+            fecha_raw = item.get("fecha", "") or ""
+            try:
+                fecha_fmt = datetime.strptime(fecha_raw[:10], "%Y-%m-%d").strftime("%d/%m/%Y")
+            except ValueError:
+                fecha_fmt = fecha_raw
+            registros.append({
+                "fecha": fecha_fmt,
+                "plantilla_id": item.get("plantilla_id"),
+                "plantilla_nombre": item.get("plantilla_nombre"),
+                "estado": item.get("estado"),
+            })
+    sin_filtros = (not nombre.strip()) and (estado in ("", "Todos"))
+    respuesta = make_response(render_template(
+        'panel_cliente.html',
+        registros=registros,
+        nombre=nombre.strip(),
+        estado=estado if estado in ("Todos", "Éxito", "No procesado", "Excepción del sistema") else "Todos",
+        orden="ASC" if orden.strip().upper() == "ASC" else "DESC",
+        sin_filtros=sin_filtros,
+    ))
+    return _sin_cache(respuesta)
+# <<< FIN ADENDO INCREMENTO CU-08

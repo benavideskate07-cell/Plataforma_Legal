@@ -586,3 +586,88 @@ CREATE TABLE IF NOT EXISTS compras (
     UNIQUE(usuario_id, plantilla_id)
 );
 -- # <<< FIN ADENDO INCREMENTO CU-07
+
+-- >>> INICIO ADENDO INCREMENTO CU-08
+-- ───────────────────────────────────────────────────────────
+-- Elemento:           CREATE TABLE IF NOT EXISTS intentos_compra
+-- Comentario técnico: Crea la tabla independiente para almacenar los intentos de compra no exitosos.
+-- Función técnica:    Separa los estados fallidos (NO_APROBADO y EXCEPCION) de la tabla compras sin afectar su restricción UNIQUE.
+-- Rol arquitectónico: Persistencia de trazabilidad de intentos fallidos en el Incremento CU-08.
+-- Diccionario:
+--   - intentos_compra: tabla que registra cada intento de compra rechazado o con excepción del sistema.
+-- ───────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS intentos_compra (
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           id INTEGER PRIMARY KEY AUTOINCREMENT
+    -- Comentario técnico: Columna identificadora única de cada intento de compra fallido.
+    -- Función técnica:    Asigna automáticamente un número entero consecutivo como clave primaria.
+    -- Rol arquitectónico: Clave primaria de la tabla intentos_compra.
+    -- Diccionario:
+    --   - PRIMARY KEY: clave principal que identifica de forma única cada fila.
+    -- ───────────────────────────────────────────────────────────
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           usuario_id INTEGER NOT NULL
+    -- Comentario técnico: Guarda el identificador del usuario que realizó el intento de compra.
+    -- Función técnica:    Relaciona cada intento con una fila existente en la tabla usuarios.
+    -- Rol arquitectónico: Clave foránea hacia usuarios(id) en el modelo relacional.
+    -- Diccionario:
+    --   - usuario_id: identificador del cliente autenticado que ejecutó la simulación.
+    -- ───────────────────────────────────────────────────────────
+    usuario_id INTEGER NOT NULL,
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           plantilla_id INTEGER NOT NULL
+    -- Comentario técnico: Guarda el identificador de la plantilla sobre la que se intentó la compra.
+    -- Función técnica:    Relaciona cada intento con una fila existente en la tabla plantillas.
+    -- Rol arquitectónico: Clave foránea hacia plantillas(id) en el modelo relacional.
+    -- Diccionario:
+    --   - plantilla_id: identificador de la plantilla consultada.
+    -- ───────────────────────────────────────────────────────────
+    plantilla_id INTEGER NOT NULL,
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           estado TEXT NOT NULL CHECK (estado IN ('NO_APROBADO', 'EXCEPCION'))
+    -- Comentario técnico: Restringe el estado del intento exclusivamente a los valores no exitosos permitidos.
+    -- Función técnica:    Garantiza integridad de dominio entre NO_APROBADO (No procesado) y EXCEPCION (Excepción del sistema).
+    -- Rol arquitectónico: Regla de integridad de dominio en la capa de datos (CU-08).
+    -- Diccionario:
+    --   - CHECK: restricción SQL que valida que el valor insertado pertenezca al conjunto permitido.
+    --   - NO_APROBADO: estado técnico correspondiente a «No procesado».
+    --   - EXCEPCION: estado técnico correspondiente a «Excepción del sistema».
+    -- ───────────────────────────────────────────────────────────
+    estado TEXT NOT NULL CHECK (estado IN ('NO_APROBADO', 'EXCEPCION')),
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           fecha_intento TEXT DEFAULT (datetime('now','localtime'))
+    -- Comentario técnico: Registra la fecha y hora local en que ocurrió el intento fallido.
+    -- Función técnica:    Asigna automáticamente la marca temporal con el mismo formato utilizado en compras.
+    -- Rol arquitectónico: Dato de trazabilidad temporal para ordenamiento en el Panel del Cliente.
+    -- Diccionario:
+    --   - fecha_intento: fecha y hora del intento de compra.
+    -- ───────────────────────────────────────────────────────────
+    fecha_intento TEXT DEFAULT (datetime('now','localtime')),
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    -- Comentario técnico: Declara la clave foránea que enlaza usuario_id con la tabla usuarios.
+    -- Función técnica:    Impide registrar intentos para un usuario inexistente.
+    -- Rol arquitectónico: Integridad referencial entre intentos_compra y usuarios.
+    -- Diccionario:
+    --   - FOREIGN KEY: restricción que exige existencia previa en la tabla padre.
+    -- ───────────────────────────────────────────────────────────
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+
+    -- ───────────────────────────────────────────────────────────
+    -- Elemento:           FOREIGN KEY (plantilla_id) REFERENCES plantillas(id)
+    -- Comentario técnico: Declara la clave foránea que enlaza plantilla_id con la tabla plantillas.
+    -- Función técnica:    Impide registrar intentos para una plantilla inexistente.
+    -- Rol arquitectónico: Integridad referencial entre intentos_compra y plantillas.
+    -- Diccionario:
+    --   - REFERENCES: indica la tabla y columna destino de la clave foránea.
+    -- ───────────────────────────────────────────────────────────
+    FOREIGN KEY (plantilla_id) REFERENCES plantillas(id)
+);
+-- <<< FIN ADENDO INCREMENTO CU-08
