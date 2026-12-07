@@ -1038,3 +1038,54 @@ def panel_cliente():
     ))
     return _sin_cache(respuesta)
 # <<< FIN ADENDO INCREMENTO CU-08
+
+# >>> INICIO ADENDO INCREMENTO 9 — Ruta del Panel del Administrador (CU-09)
+# ───────────────────────────────────────────────────────────
+# Elemento:           @compra_bp.route('/panel-administrador', methods=['GET'])
+# Comentario técnico: Define la ruta GET del Panel del Administrador dentro del Blueprint de compras.
+# Función técnica:    Atiende la consulta administrativa de compras e intentos fallidos de todos los clientes.
+# Rol arquitectónico: Punto de entrada HTTP GET del Incremento 9 (CU-09) en la capa Controlador.
+# Diccionario:
+#   - /panel-administrador: URL protegida exclusiva para usuarios con rol ADMINISTRADOR.
+# ───────────────────────────────────────────────────────────
+@compra_bp.route('/panel-administrador', methods=['GET'])
+def panel_administrador():
+    redireccion = requiere_rol('ADMINISTRADOR')
+    if redireccion:
+        return redireccion
+    plantilla = request.args.get('plantilla', '').strip()
+    cliente = request.args.get('cliente', '').strip()
+    estado_raw = request.args.get('estado', 'Todos').strip()
+    estado = estado_raw if estado_raw in ("Todos", "Éxito", "No procesado", "Excepción del sistema") else "Todos"
+    orden_raw = request.args.get('orden', 'DESC').strip().upper()
+    orden = "ASC" if orden_raw == "ASC" else "DESC"
+    exito, resultado = Compra.listar_todas_admin(plantilla=plantilla, cliente=cliente, estado=estado, orden=orden)
+    registros = []
+    if not exito:
+        flash("Ocurrió un error al consultar el historial administrativo. Intente nuevamente más tarde.", "excepcion")
+    else:
+        for item in resultado:
+            fecha_raw = item.get("fecha", "") or ""
+            try:
+                fecha_fmt = datetime.strptime(fecha_raw[:10], "%Y-%m-%d").strftime("%d/%m/%Y")
+            except ValueError:
+                fecha_fmt = fecha_raw
+            registros.append({
+                "fecha": fecha_fmt,
+                "cliente_nombre": item.get("cliente_nombre"),
+                "cliente_correo": item.get("cliente_correo"),
+                "plantilla_nombre": item.get("plantilla_nombre"),
+                "estado": item.get("estado"),
+            })
+    sin_filtros = (not plantilla) and (not cliente) and (estado == "Todos")
+    respuesta = make_response(render_template(
+        'panel_administrador.html',
+        registros=registros,
+        plantilla=plantilla,
+        cliente=cliente,
+        estado=estado,
+        orden=orden,
+        sin_filtros=sin_filtros,
+    ))
+    return _sin_cache(respuesta)
+# <<< FIN ADENDO INCREMENTO 9

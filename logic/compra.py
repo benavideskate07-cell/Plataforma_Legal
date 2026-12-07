@@ -1200,3 +1200,79 @@ class Compra:
             if conexion:
                 conexion.close()
     # <<< FIN ADENDO INCREMENTO CU-08
+
+    # >>> INICIO ADENDO INCREMENTO 9 — Consulta administrativa de compras e intentos (CU-09)
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           @classmethod def listar_todas_admin(cls, plantilla="", cliente="", estado="Todos", orden="DESC"):
+    # Comentario técnico: Consolida todas las compras exitosas y los intentos fallidos de todos los clientes para el Panel del Administrador.
+    # Función técnica:    Ejecuta UNION ALL entre compras e intentos_compra con JOIN a usuarios y plantillas (sin filtrar plantillas.estado), aplicando filtros parametrizados y ordenamiento seguro.
+    # Rol arquitectónico: Consulta administrativa de solo lectura en la capa Modelo (CU-09).
+    # Diccionario:
+    #   - UNION ALL: combina las filas de compras e intentos_compra conservando cada evento como una fila independiente.
+    #   - lista blanca: conjunto cerrado de valores permitidos para ORDER BY ('ASC' o 'DESC').
+    # ───────────────────────────────────────────────────────────
+    @classmethod
+    def listar_todas_admin(cls, plantilla="", cliente="", estado="Todos", orden="DESC"):
+        from database.conexion import obtener_conexion
+        conexion = None
+        try:
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+            sql_base = (
+                "SELECT fecha, cliente_nombre, cliente_correo, plantilla_nombre, estado FROM ("
+                "SELECT c.fecha_compra AS fecha, u.nombre_completo AS cliente_nombre, u.correo_electronico AS cliente_correo, "
+                "p.nombre AS plantilla_nombre, 'Éxito' AS estado "
+                "FROM compras c "
+                "INNER JOIN usuarios u ON c.usuario_id = u.id "
+                "INNER JOIN plantillas p ON c.plantilla_id = p.id "
+                "UNION ALL "
+                "SELECT i.fecha_intento AS fecha, u.nombre_completo AS cliente_nombre, u.correo_electronico AS cliente_correo, "
+                "p.nombre AS plantilla_nombre, "
+                "CASE i.estado WHEN 'NO_APROBADO' THEN 'No procesado' ELSE 'Excepción del sistema' END AS estado "
+                "FROM intentos_compra i "
+                "INNER JOIN usuarios u ON i.usuario_id = u.id "
+                "INNER JOIN plantillas p ON i.plantilla_id = p.id"
+                ") AS historial_admin"
+            )
+            condiciones = []
+            parametros = []
+            plantilla_limpia = plantilla.strip() if isinstance(plantilla, str) else ""
+            if len(plantilla_limpia) > 0:
+                condiciones.append("plantilla_nombre LIKE ? ESCAPE '\\'")
+                plantilla_esc = plantilla_limpia.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                parametros.append(f"%{plantilla_esc}%")
+            cliente_limpio = cliente.strip() if isinstance(cliente, str) else ""
+            if len(cliente_limpio) > 0:
+                condiciones.append("(cliente_nombre LIKE ? ESCAPE '\\' OR cliente_correo LIKE ? ESCAPE '\\')")
+                cliente_esc = cliente_limpio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                patron_cliente = f"%{cliente_esc}%"
+                parametros.append(patron_cliente)
+                parametros.append(patron_cliente)
+            estados_validos = ("Éxito", "No procesado", "Excepción del sistema")
+            if estado in estados_validos:
+                condiciones.append("estado = ?")
+                parametros.append(estado)
+            if condiciones:
+                sql_base += " WHERE " + " AND ".join(condiciones)
+            direccion = "ASC" if isinstance(orden, str) and orden.strip().upper() == "ASC" else "DESC"
+            sql_base += f" ORDER BY fecha {direccion}"
+            cursor.execute(sql_base, tuple(parametros))
+            filas = cursor.fetchall()
+            registros = [
+                {
+                    "fecha": fila["fecha"],
+                    "cliente_nombre": fila["cliente_nombre"],
+                    "cliente_correo": fila["cliente_correo"],
+                    "plantilla_nombre": fila["plantilla_nombre"],
+                    "estado": fila["estado"],
+                }
+                for fila in filas
+            ]
+            return True, registros
+        except sqlite3.Error as error_bd:
+            print(f"# Error al consultar historial administrativo: {error_bd}")
+            return False, cls.ERROR_BD
+        finally:
+            if conexion:
+                conexion.close()
+    # <<< FIN ADENDO INCREMENTO 9

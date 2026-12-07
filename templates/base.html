@@ -288,6 +288,9 @@
                             {# ADENDA Incremento 4 (CU-04): opción de menú solo para ADMINISTRADOR. Fecha: 03/11/2026 #}
                             {% if session.get('rol') == 'ADMINISTRADOR' %}
                             <a href="{{ url_for('catalogo.listado') }}" class="enlace-menu-desplegable">Gestionar catálogo</a>
+                            {# >>> INICIO ADENDO INCREMENTO 9 — Enlace Panel del administrador #}
+                            <a href="{{ url_for('compra.panel_administrador') }}" class="enlace-menu-desplegable">Panel del administrador</a>
+                            {# <<< FIN ADENDO INCREMENTO 9 #}
                             {% endif %}
                             <!-- >>> INICIO ADENDO INCREMENTO CU-08 -->
                             {% if session.get('rol') == 'CLIENTE' %}
