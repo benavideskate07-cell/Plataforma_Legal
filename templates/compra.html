@@ -1,0 +1,146 @@
+<!-- >>> INICIO ADENDO INCREMENTO CU-07 -->
+<!-- ───────────────────────────────────────────────────────────
+    Elemento:           Plantilla templates/compra.html
+    Comentario técnico: Muestra la página de simulación de pago y descarga autorizada de una plantilla activa, heredando de base.html.
+    Función técnica:    Presenta alertas superiores nativas, enlace de regreso, ficha de la plantilla, 3 opciones de simulación inmediatas por POST y botón Descargar con contador de 5 segundos.
+    Rol arquitectónico: Capa Vista del Caso de Uso CU-07 (Comprar documento) bajo arquitectura MVC, sin exponer archivo_word.
+    Diccionario:
+        - extends "base.html": hereda el marco maestro (encabezado, menú y pie de página) de LEGALIS.
+        - compra_exitosa: bandera booleana que habilita el botón Descargar y bloquea nuevas simulaciones.
+    ─────────────────────────────────────────────────────────── -->
+{% extends "base.html" %}
+
+{% block titulo_pestana %}Comprar {{ plantilla.nombre }} - Legalis{% endblock %}
+
+{% block estilos_adicionales %}
+<!-- ───────────────────────────────────────────────────────────
+    Elemento:           <link rel="stylesheet" href="{{ url_for('static', filename='css/compra.css') }}">
+    Comentario técnico: Enlaza la hoja de estilos específica del incremento CU-07 para la vista de compra.
+    Función técnica:    Carga static/css/compra.css manteniendo los estilos base heredados de templates/base.html.
+    Rol arquitectónico: Vínculo entre la capa Vista (templates/compra.html) y su hoja de estilos dedicada.
+    Diccionario:
+        - static/css/compra.css: hoja de estilos exclusiva de la página de simulación de compra y descarga.
+    ─────────────────────────────────────────────────────────── -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/compra.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<section class="compra-documento">
+    {% if mensaje_alerta %}
+    <div class="alerta-compra alerta-{{ estado_alerta }}" role="alert">
+        <span>{{ mensaje_alerta }}</span>
+    </div>
+    {% endif %}
+
+    <div id="alerta-descarga" class="alerta-compra alerta-info alerta-descarga-oculta" role="status" aria-live="polite">
+        <div class="alerta-descarga-texto">
+            <strong>Descarga iniciada — Redirección en <span id="contador-segundos-titulo">5</span>s</strong>
+            <span>La descarga se ha iniciado. Serás redireccionado al panel del cliente en <span id="contador-segundos">5</span> segundos.</span>
+        </div>
+        <a href="{{ url_for('compra.panel_cliente') }}" class="boton-ir-ahora">Ir ahora</a>
+    </div>
+
+    <div class="detalle-navegacion">
+        <a href="{{ url_for('documento.ver_documento', id_texto=plantilla.id) }}" class="enlace-volver">&larr; Volver al documento</a>
+    </div>
+
+    <div class="compra-tarjeta">
+        <h1 class="compra-titulo-pagina">Compra de plantilla — Simulación de pago</h1>
+
+        <div class="compra-resumen">
+            <div class="compra-portada">
+                {% if plantilla.portada_existe %}
+                <img src="{{ url_for('static', filename='plantillas/' + plantilla.portada) }}" alt="{{ plantilla.nombre }}" class="compra-portada-img">
+                {% else %}
+                <div class="detalle-portada-placeholder">Sin portada</div>
+                {% endif %}
+            </div>
+
+            <div class="compra-datos">
+                <p class="detalle-meta">{{ plantilla.categoria }} &middot; Versión {{ plantilla.version }}</p>
+                <h2 class="compra-nombre">{{ plantilla.nombre }}</h2>
+                <p class="compra-precio">{{ plantilla.precio_texto }}</p>
+                <p class="detalle-descripcion">{{ plantilla.descripcion }}</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('compra.procesar_simulacion_pago', id_texto=plantilla.id) }}" class="lista-simulacion">
+            <button type="submit" name="opcion_simulacion" value="exito"
+                class="opcion-simulacion {% if opcion_seleccionada == 'exito' %}seleccionada{% endif %} {% if compra_exitosa %}bloqueada{% endif %}"
+                {% if compra_exitosa %}disabled{% endif %}>
+                <span class="opcion-titulo">1. Éxito</span>
+                <span class="opcion-descripcion">Simula que el pago fue aprobado y procesado correctamente.</span>
+            </button>
+
+            <button type="submit" name="opcion_simulacion" value="no_aprobado"
+                class="opcion-simulacion {% if opcion_seleccionada == 'no_aprobado' %}seleccionada{% endif %} {% if compra_exitosa %}bloqueada{% endif %}"
+                {% if compra_exitosa %}disabled{% endif %}>
+                <span class="opcion-titulo">2. No aprobado</span>
+                <span class="opcion-descripcion">Simula que el pago fue rechazado, por ejemplo, por falta de fondos.</span>
+            </button>
+
+            <button type="submit" name="opcion_simulacion" value="excepcion"
+                class="opcion-simulacion {% if opcion_seleccionada == 'excepcion' %}seleccionada{% endif %} {% if compra_exitosa %}bloqueada{% endif %}"
+                {% if compra_exitosa %}disabled{% endif %}>
+                <span class="opcion-titulo">3. Excepción del sistema</span>
+                <span class="opcion-descripcion">Simula que ocurre un error durante el procesamiento del pago.</span>
+            </button>
+        </form>
+
+        {% if compra_exitosa %}
+        <div class="compra-accion-descarga">
+            <a href="{{ url_for('compra.descargar_documento', id_texto=plantilla.id) }}"
+               id="boton-descargar"
+               class="boton-descargar"
+               data-panel-url="{{ url_for('compra.panel_cliente') }}">Descargar</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<iframe id="marco-descarga-oculta" title="Descarga de documento" style="display:none;"></iframe>
+
+<script>
+(function () {
+    const botonDescargar = document.getElementById('boton-descargar');
+    if (!botonDescargar) return;
+
+    const alertaDescarga = document.getElementById('alerta-descarga');
+    const spanSegundos = document.getElementById('contador-segundos');
+    const spanTitulo = document.getElementById('contador-segundos-titulo');
+    const marcoOculto = document.getElementById('marco-descarga-oculta');
+    let temporizador = null;
+
+    botonDescargar.addEventListener('click', function (evento) {
+        evento.preventDefault();
+        const urlDescarga = botonDescargar.getAttribute('href');
+        const urlPanel = botonDescargar.getAttribute('data-panel-url');
+
+        marcoOculto.src = urlDescarga;
+        alertaDescarga.classList.remove('alerta-descarga-oculta');
+
+        let restantes = 5;
+        spanSegundos.textContent = restantes;
+        spanTitulo.textContent = restantes;
+
+        if (temporizador) {
+            clearInterval(temporizador);
+        }
+
+        temporizador = setInterval(function () {
+            restantes -= 1;
+            if (restantes <= 0) {
+                spanSegundos.textContent = '0';
+                spanTitulo.textContent = '0';
+                clearInterval(temporizador);
+                window.location.href = urlPanel;
+                return;
+            }
+            spanSegundos.textContent = restantes;
+            spanTitulo.textContent = restantes;
+        }, 1000);
+    });
+})();
+</script>
+{% endblock %}
+<!-- <<< FIN ADENDO INCREMENTO CU-07 -->

@@ -39,14 +39,20 @@
             <div class="detalle-compra-bloque">
                 <span class="detalle-precio">{{ plantilla.precio_texto }}</span>
 
+                <!-- >>> INICIO ADENDO INCREMENTO CU-07 -->
                 {% if session.get('cliente_id') %}
-                <div class="detalle-accion-autenticado">
-                    <button type="button" class="boton-comprar boton-comprar-deshabilitado" disabled>Comprar</button>
-                    <p class="aviso-compra-proxima">La compra estará disponible en una próxima actualización.</p>
-                </div>
+                    {% if ya_comprada %}
+                    <div class="detalle-accion-autenticado">
+                        <p class="texto-ya-comprada">Esta plantilla ya fue comprada</p>
+                        <a href="{{ url_for('compra.panel_cliente') }}" class="boton-panel-cliente">Ir al panel del cliente</a>
+                    </div>
+                    {% else %}
+                    <a href="{{ url_for('compra.abrir_compra', id_texto=plantilla.id) }}" class="boton-comprar">Comprar</a>
+                    {% endif %}
                 {% else %}
                 <a href="{{ url_for('ingreso') }}" class="boton-comprar">Comprar</a>
                 {% endif %}
+                <!-- <<< FIN ADENDO INCREMENTO CU-07 -->
             </div>
         </div>
     </div>

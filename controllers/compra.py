@@ -129,14 +129,24 @@ def _convertir_id(texto):
 
 
 # ───────────────────────────────────────────────────────────
-# Elemento:           def _sin_cache(respuesta):
-# Comentario técnico: Agrega cabeceras HTTP para impedir que el navegador almacene en caché respuestas protegidas.
-# Función técnica:    Configura Cache-Control, Pragma y Expires en la respuesta antes de enviarla al cliente.
-# Rol arquitectónico: Protección de privacidad y frescura de respuestas autenticadas en la capa Controlador.
-# Diccionario:
-#   - caché: memoria temporal del navegador que guarda copias de páginas o archivos descargados.
-#   - Cache-Control: cabecera HTTP que indica no almacenar copias en caché.
-# ───────────────────────────────────────────────────────────
+# Elemento:           def _preparar_plantilla_vista(resultado_plt):
+    precio_num = resultado_plt.get("precio", 0) or 0
+    precio_texto = f"${precio_num:,.0f}".replace(",", ".")
+    nombre_portada = resultado_plt.get("portada", "")
+    ruta_portada = os.path.join(current_app.root_path, "static", "plantillas", nombre_portada) if nombre_portada else ""
+    portada_existe = bool(nombre_portada and os.path.isfile(ruta_portada))
+    return {"id": resultado_plt.get("id"), "nombre": resultado_plt.get("nombre"), "version": resultado_plt.get("version"), "descripcion": resultado_plt.get("descripcion"), "categoria": resultado_plt.get("categoria"), "precio": precio_num, "precio_texto": precio_texto, "portada": nombre_portada, "portada_existe": portada_existe}
+
+
+def _preparar_plantilla_vista(resultado_plt):
+    precio_num = resultado_plt.get("precio", 0) or 0
+    precio_texto = f"${precio_num:,.0f}".replace(",", ".")
+    nombre_portada = resultado_plt.get("portada", "")
+    ruta_portada = os.path.join(current_app.root_path, "static", "plantillas", nombre_portada) if nombre_portada else ""
+    portada_existe = bool(nombre_portada and os.path.isfile(ruta_portada))
+    return {"id": resultado_plt.get("id"), "nombre": resultado_plt.get("nombre"), "version": resultado_plt.get("version"), "descripcion": resultado_plt.get("descripcion"), "categoria": resultado_plt.get("categoria"), "precio": precio_num, "precio_texto": precio_texto, "portada": nombre_portada, "portada_existe": portada_existe}
+
+
 def _sin_cache(respuesta):
     # ───────────────────────────────────────────────────────────
     # Elemento:           respuesta.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
@@ -394,6 +404,7 @@ def abrir_compra(id_texto):
 
         # ───────────────────────────────────────────────────────────
         # Elemento:           return _sin_cache(respuesta)
+
         # Comentario técnico: Devuelve la respuesta protegida con cabeceras anti-caché.
         # Función técnica:    Impide el almacenamiento en caché de la vista autenticada.
         # Rol arquitectónico: Salida protegida en la capa Controlador.
@@ -401,6 +412,7 @@ def abrir_compra(id_texto):
         #   - _sin_cache: aplica Cache-Control, Pragma y Expires.
         # ───────────────────────────────────────────────────────────
         return _sin_cache(respuesta)
+
 
     # ───────────────────────────────────────────────────────────
     # Elemento:           plantilla_vista = _preparar_plantilla_vista(resultado_plt)
@@ -424,6 +436,7 @@ def abrir_compra(id_texto):
 
     # ───────────────────────────────────────────────────────────
     # Elemento:           return _sin_cache(respuesta)
+
     # Comentario técnico: Aplica cabeceras anti-caché a la página de compra antes de devolverla.
     # Función técnica:    Evita que el navegador almacene en caché la pantalla autenticada de simulación.
     # Rol arquitectónico: Respuesta final protegida del flujo GET de compra.
@@ -431,6 +444,7 @@ def abrir_compra(id_texto):
     #   - _sin_cache: función local que agrega Cache-Control, Pragma y Expires a la respuesta.
     # ───────────────────────────────────────────────────────────
     return _sin_cache(respuesta)
+
 
 
 # ───────────────────────────────────────────────────────────
@@ -586,281 +600,53 @@ def procesar_simulacion_pago(id_texto):
     # Diccionario:
     #   - request.form: diccionario de Flask con los campos enviados mediante POST.
     # ───────────────────────────────────────────────────────────
+    plantilla_vista = _preparar_plantilla_vista(resultado_plt)
+
+    exito_prev, ya_comprada = Compra.ya_fue_comprada(usuario_id, plantilla_id)
+
+    if not exito_prev:
+        respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada=None, estado_alerta="error", mensaje_alerta="No se pudo verificar el estado de compra. Intente nuevamente más tarde."))
+        return _sin_cache(respuesta)
+
+
+    if ya_comprada:
+        respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=True, ya_comprada=True, opcion_seleccionada=None, estado_alerta="info", mensaje_alerta="Esta plantilla ya fue comprada. Puede descargar su documento o ir al panel del cliente."))
+        return _sin_cache(respuesta)
+
+
     opcion = request.form.get('opcion_simulacion', '').strip().lower()
 
-    # ───────────────────────────────────────────────────────────
-    # Elemento:           opciones_simulacion = ("exito", "no_aprobado", "excepcion")
-    # Comentario técnico: Mantiene disponibles las tres opciones de simulación para re-renderizar la vista si es necesario.
-    # Función técnica:    Permite permanecer en la página de simulación cuando el pago no es aprobado o ocurre excepción.
-    # Rol arquitectónico: Dato de contexto para la Vista en la capa Controlador.
-    # Diccionario:
-    #   - opciones_simulacion: tupla con las tres opciones válidas de simulación de pago.
-    # ───────────────────────────────────────────────────────────
-    opciones_simulacion = ("exito", "no_aprobado", "excepcion")
-
-    # ───────────────────────────────────────────────────────────
-    # Elemento:           if opcion == "exito":
-    # Comentario técnico: Evalúa el Camino 1 del segundo diagrama de secuencia (simulación exitosa).
-    # Función técnica:    Solicita el registro de la compra al Modelo Compra antes de habilitar la descarga.
-    # Rol arquitectónico: Rama de éxito simulado en la capa Controlador.
-    # Diccionario:
-    #   - exito: opción de simulación que representa un pago aprobado.
-    # ───────────────────────────────────────────────────────────
     if opcion == "exito":
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           precio_pagado = resultado_plt["precio"]
-        # Comentario técnico: Toma el precio oficial de la plantilla desde el resultado del Modelo Plantilla.
-        # Función técnica:    Evita confiar en precios manipulables desde el cliente y conserva el valor exacto.
-        # Rol arquitectónico: Protección de integridad de precio en la capa Controlador.
-        # Diccionario:
-        #   - precio_pagado: valor monetario de la plantilla que se enviará a Compra.registrar.
-        # ───────────────────────────────────────────────────────────
         precio_pagado = resultado_plt["precio"]
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           exito_reg, codigo_reg = Compra.registrar(usuario_id, plantilla_id, precio_pagado)
-        # Comentario técnico: Invoca al Modelo Compra para validar reglas de negocio y persistir la compra en SQLite.
-        # Función técnica:    Ejecuta el flujo transaccional completo en logic/compra.py.
-        # Rol arquitectónico: Delegación de persistencia al Modelo Compra (MVC).
-        # Diccionario:
-        #   - Compra.registrar: método del Modelo que valida existencia, estado ACTIVO, no duplicidad e inserta en compras.
-        # ───────────────────────────────────────────────────────────
         exito_reg, codigo_reg = Compra.registrar(usuario_id, plantilla_id, precio_pagado)
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           if exito_reg:
-        # Comentario técnico: Comprueba si el Modelo confirmó el registro exitoso de la compra.
-        # Función técnica:    Solo habilita la opción de descarga cuando exito_reg es True.
-        # Rol arquitectónico: Validación estricta de confirmación del Modelo en la capa Controlador.
-        # Diccionario:
-        #   - exito_reg: booleano devuelto por Compra.registrar; True únicamente tras COMMIT exitoso.
-        # ───────────────────────────────────────────────────────────
         if exito_reg:
-            # ───────────────────────────────────────────────────────────
-            # Elemento:           flash("Compra registrada exitosamente. Ya puede descargar su documento.", "exito")
-            # Comentario técnico: Envía el mensaje de confirmación de compra exitosa.
-            # Función técnica:    Informa al usuario que el documento quedó listo para descarga.
-            # Rol arquitectónico: Retroalimentación positiva en la capa Controlador.
-            # Diccionario:
-            #   - exito: categoría flash de confirmación.
-            # ───────────────────────────────────────────────────────────
-            flash("Compra registrada exitosamente. Ya puede descargar su documento.", "exito")
-
-            # ───────────────────────────────────────────────────────────
-            # Elemento:           respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=True))
-            # Comentario técnico: Renderiza la vista de compra con compra_exitosa=True para habilitar el botón «Descargar».
-            # Función técnica:    Permite a la Vista mostrar la confirmación y la opción de descarga sin exponer archivos físicos.
-            # Rol arquitectónico: Respuesta de éxito del segundo diagrama de secuencia en la capa Controlador.
-            # Diccionario:
-            #   - compra_exitosa: bandera booleana que habilita la opción «Descargar» en la vista.
-            # ───────────────────────────────────────────────────────────
-            respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=True))
-
-            # ───────────────────────────────────────────────────────────
-            # Elemento:           return _sin_cache(respuesta)
-            # Comentario técnico: Devuelve la respuesta con cabeceras anti-caché.
-            # Función técnica:    Evita que el navegador almacene la confirmación autenticada en caché.
-            # Rol arquitectónico: Salida protegida de compra exitosa.
-            # Diccionario:
-            #   - _sin_cache: función auxiliar que desactiva el almacenamiento en caché.
-            # ───────────────────────────────────────────────────────────
+            respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=True, ya_comprada=True, opcion_seleccionada="exito", estado_alerta="exito", mensaje_alerta="Pago exitoso. Su compra fue registrada correctamente."))
             return _sin_cache(respuesta)
 
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           if codigo_reg == Compra.DUPLICADA:
-        # Comentario técnico: Evalúa si el Modelo rechazó la compra por existir un registro previo del mismo usuario.
-        # Función técnica:    Impide duplicar la compra y dirige al comportamiento de panel del cliente.
-        # Rol arquitectónico: Manejo de código de control DUPLICADA en la capa Controlador.
-        # Diccionario:
-        #   - Compra.DUPLICADA: código devuelto por el Modelo cuando ya existe compra previa.
-        # ───────────────────────────────────────────────────────────
         if codigo_reg == Compra.DUPLICADA:
-            # ───────────────────────────────────────────────────────────
-            # Elemento:           flash("Esta plantilla ya fue comprada. Puede acceder desde el panel del cliente.", "info")
-            # Comentario técnico: Informa al usuario que ya adquirió esa plantilla anteriormente.
-            # Función técnica:    Mantiene coherencia con la regla de no duplicidad de CU-07.
-            # Rol arquitectónico: Notificación de regla de negocio en el Controlador.
-            # Diccionario:
-            #   - flash: almacena el aviso informativo para la siguiente pantalla.
-            # ───────────────────────────────────────────────────────────
-            flash("Esta plantilla ya fue comprada. Puede acceder desde el panel del cliente.", "info")
+            respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=True, ya_comprada=True, opcion_seleccionada=None, estado_alerta="info", mensaje_alerta="Esta plantilla ya fue comprada. Puede descargar su documento o ir al panel del cliente."))
+            return _sin_cache(respuesta)
 
-            # ───────────────────────────────────────────────────────────
-            # Elemento:           return redirect(url_for('documento.ver_documento', id_texto=str(plantilla_id)))
-            # Comentario técnico: Redirige a la página del documento donde se muestra el acceso al panel del cliente.
-            # Función técnica:    Evita permanecer en el formulario de compra ante un intento duplicado.
-            # Rol arquitectónico: Salida controlada ante compra duplicada.
-            # Diccionario:
-            #   - redirect: redirección HTTP hacia documento.ver_documento.
-            # ───────────────────────────────────────────────────────────
-            return redirect(url_for('documento.ver_documento', id_texto=str(plantilla_id)))
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           if codigo_reg == Compra.NO_EXISTE or codigo_reg is None:
-        # Comentario técnico: Evalúa si la plantilla dejó de existir o dejó de estar ACTIVA antes de registrar.
-        # Función técnica:    Informa que la plantilla no está disponible y redirige al inicio.
-        # Rol arquitectónico: Manejo de códigos de rechazo de disponibilidad en la capa Controlador.
-        # Diccionario:
-        #   - Compra.NO_EXISTE: código cuando la plantilla no existe en la base de datos.
-        # ───────────────────────────────────────────────────────────
         if codigo_reg == Compra.NO_EXISTE or codigo_reg is None:
-            # ───────────────────────────────────────────────────────────
-            # Elemento:           flash("La plantilla solicitada no está disponible.", "error")
-            # Comentario técnico: Informa al usuario que el documento ya no se encuentra disponible.
-            # Función técnica:    Notifica el rechazo sin exponer detalles internos.
-            # Rol arquitectónico: Notificación de indisponibilidad en el Controlador.
-            # Diccionario:
-            #   - error: categoría del aviso flash.
-            # ───────────────────────────────────────────────────────────
             flash("La plantilla solicitada no está disponible.", "error")
-
-            # ───────────────────────────────────────────────────────────
-            # Elemento:           return redirect(url_for('documento.inicio'))
-            # Comentario técnico: Redirige al catálogo principal.
-            # Función técnica:    Retorna al usuario a una ruta pública segura.
-            # Rol arquitectónico: Salida controlada por indisponibilidad.
-            # Diccionario:
-            #   - documento.inicio: ruta raíz del catálogo público.
-            # ───────────────────────────────────────────────────────────
             return redirect(url_for('documento.inicio'))
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           flash("Ocurrió un error en la base de datos al registrar la compra. Intente nuevamente más tarde.", "error")
-        # Comentario técnico: Maneja el caso ERROR_BD devuelto por Compra.registrar tras ejecutar ROLLBACK.
-        # Función técnica:    Informa el fallo técnico de forma genérica sin habilitar la descarga.
-        # Rol arquitectónico: Manejo controlado de ERROR_BD en la capa Controlador.
-        # Diccionario:
-        #   - ERROR_BD: código que indica una falla técnica en SQLite.
-        # ───────────────────────────────────────────────────────────
-        flash("Ocurrió un error en la base de datos al registrar la compra. Intente nuevamente más tarde.", "error")
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-        # Comentario técnico: Permanece en la página de simulación con compra_exitosa=False.
-        # Función técnica:    No habilita descarga cuando el Modelo no confirmó el registro.
-        # Rol arquitectónico: Respuesta segura ante error de persistencia.
-        # Diccionario:
-        #   - compra_exitosa=False: mantiene deshabilitada la opción de descarga.
-        # ───────────────────────────────────────────────────────────
-        respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           return _sin_cache(respuesta)
-        # Comentario técnico: Devuelve la respuesta con cabeceras anti-caché.
-        # Función técnica:    Protege la vista autenticada de simulación.
-        # Rol arquitectónico: Salida protegida ante error de base de datos.
-        # Diccionario:
-        #   - _sin_cache: aplica Cache-Control, Pragma y Expires.
-        # ───────────────────────────────────────────────────────────
+        respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada="exito", estado_alerta="error", mensaje_alerta="Ocurrió un error en la base de datos al registrar la compra. Intente nuevamente más tarde."))
         return _sin_cache(respuesta)
 
-    # ───────────────────────────────────────────────────────────
-    # Elemento:           if opcion == "no_aprobado":
-    # Comentario técnico: Evalúa el Camino 2 del segundo diagrama de secuencia (pago no aprobado).
-    # Función técnica:    No llama a Compra.registrar y mantiene al usuario en la página de simulación para reintentar.
-    # Rol arquitectónico: Rama de pago no aprobado en la capa Controlador.
-    # Diccionario:
-    #   - no_aprobado: opción de simulación que representa un rechazo del pago.
-    # ───────────────────────────────────────────────────────────
+
     if opcion == "no_aprobado":
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           flash("El pago no fue aprobado. Puede intentar nuevamente.", "error")
-        # Comentario técnico: Muestra el mensaje correspondiente al pago no aprobado.
-        # Función técnica:    Informa al usuario que la transacción simulada fue rechazada.
-        # Rol arquitectónico: Retroalimentación del Camino 2 en la capa Controlador.
-        # Diccionario:
-        #   - flash: envía el mensaje de rechazo a la vista de simulación.
-        # ───────────────────────────────────────────────────────────
-        flash("El pago no fue aprobado. Puede intentar nuevamente.", "error")
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-        # Comentario técnico: Renderiza la página de simulación sin habilitar la descarga.
-        # Función técnica:    Permite al usuario permanecer en la página para reintentar.
-        # Rol arquitectónico: Respuesta del Camino 2 del segundo diagrama de secuencia.
-        # Diccionario:
-        #   - compra_exitosa=False: impide mostrar el botón de descarga.
-        # ───────────────────────────────────────────────────────────
-        respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           return _sin_cache(respuesta)
-        # Comentario técnico: Devuelve la vista protegida con cabeceras anti-caché.
-        # Función técnica:    Evita almacenamiento temporal en el navegador.
-        # Rol arquitectónico: Salida protegida del Camino 2.
-        # Diccionario:
-        #   - _sin_cache: función auxiliar anti-caché.
-        # ───────────────────────────────────────────────────────────
+        respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada="no_aprobado", estado_alerta="error", mensaje_alerta="Pago no aprobado. Puede intentar nuevamente con otra opción."))
         return _sin_cache(respuesta)
 
-    # ───────────────────────────────────────────────────────────
-    # Elemento:           if opcion == "excepcion":
-    # Comentario técnico: Evalúa el Camino 3 del segundo diagrama de secuencia (excepción del sistema).
-    # Función técnica:    No llama a Compra.registrar, no habilita descarga y muestra el mensaje de excepción.
-    # Rol arquitectónico: Rama de excepción simulada en la capa Controlador.
-    # Diccionario:
-    #   - excepcion: opción de simulación que representa una falla del sistema durante el pago.
-    # ───────────────────────────────────────────────────────────
+
     if opcion == "excepcion":
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           flash("Ocurrió una excepción del sistema durante la simulación de pago. Intente nuevamente.", "error")
-        # Comentario técnico: Muestra el mensaje correspondiente a una excepción ocurrida en la simulación.
-        # Función técnica:    Informa al usuario sin registrar compra ni habilitar descarga.
-        # Rol arquitectónico: Retroalimentación del Camino 3 en la capa Controlador.
-        # Diccionario:
-        #   - flash: almacena el aviso de excepción para la vista.
-        # ───────────────────────────────────────────────────────────
-        flash("Ocurrió una excepción del sistema durante la simulación de pago. Intente nuevamente.", "error")
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-        # Comentario técnico: Permanece en la página de simulación con compra_exitosa=False.
-        # Función técnica:    Permite reintentar sin haber registrado ninguna compra.
-        # Rol arquitectónico: Respuesta del Camino 3 del segundo diagrama de secuencia.
-        # Diccionario:
-        #   - render_template: vuelve a mostrar compra.html con los datos de la plantilla.
-        # ───────────────────────────────────────────────────────────
-        respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-
-        # ───────────────────────────────────────────────────────────
-        # Elemento:           return _sin_cache(respuesta)
-        # Comentario técnico: Devuelve la respuesta con cabeceras anti-caché.
-        # Función técnica:    Protege la vista de simulación contra almacenamiento en caché.
-        # Rol arquitectónico: Salida protegida del Camino 3.
-        # Diccionario:
-        #   - _sin_cache: aplica cabeceras anti-caché.
-        # ───────────────────────────────────────────────────────────
+        respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada="excepcion", estado_alerta="advertencia", mensaje_alerta="Excepción del sistema. Ocurrió un error durante el procesamiento del pago."))
         return _sin_cache(respuesta)
 
-    # ───────────────────────────────────────────────────────────
-    # Elemento:           flash("Debe seleccionar una opción de simulación válida.", "error")
-    # Comentario técnico: Maneja cualquier valor distinto a las tres opciones de simulación definidas.
-    # Función técnica:    Rechaza opciones no contempladas sin registrar compra ni habilitar descarga.
-    # Rol arquitectónico: Validación defensiva de entrada de formulario en la capa Controlador.
-    # Diccionario:
-    #   - validación defensiva: comprobación que protege la ruta ante valores inesperados enviados por POST.
-    # ───────────────────────────────────────────────────────────
-    flash("Debe seleccionar una opción de simulación válida.", "error")
 
-    # ───────────────────────────────────────────────────────────
-    # Elemento:           respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-    # Comentario técnico: Vuelve a mostrar la página de simulación sin habilitar descarga.
-    # Función técnica:    Mantiene al usuario en la página de compra para elegir una opción válida.
-    # Rol arquitectónico: Respuesta de respaldo ante opción inválida.
-    # Diccionario:
-    #   - compra_exitosa=False: mantiene deshabilitada la descarga.
-    # ───────────────────────────────────────────────────────────
-    respuesta = make_response(render_template('compra.html', plantilla=resultado_plt, opciones_simulacion=opciones_simulacion, compra_exitosa=False))
-
-    # ───────────────────────────────────────────────────────────
-    # Elemento:           return _sin_cache(respuesta)
-    # Comentario técnico: Devuelve la respuesta con cabeceras anti-caché.
-    # Función técnica:    Cierra de forma segura el flujo POST ante opción inválida.
-    # Rol arquitectónico: Salida protegida de la ruta POST.
-    # Diccionario:
-    #   - _sin_cache: aplica Cache-Control, Pragma y Expires.
-    # ───────────────────────────────────────────────────────────
+    respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada=None, estado_alerta="error", mensaje_alerta="Debe seleccionar una opción de simulación válida."))
     return _sin_cache(respuesta)
+
 
 
 # ───────────────────────────────────────────────────────────
@@ -1139,6 +925,7 @@ def descargar_documento(id_texto):
 
     # ───────────────────────────────────────────────────────────
     # Elemento:           return _sin_cache(respuesta)
+
     # Comentario técnico: Aplica cabeceras anti-caché a la respuesta de descarga antes de enviarla.
     # Función técnica:    Impide que el navegador o proxies almacenen en caché el documento descargado.
     # Rol arquitectónico: Protección final de privacidad en la descarga de CU-07.
@@ -1146,3 +933,18 @@ def descargar_documento(id_texto):
     #   - _sin_cache: función que agrega Cache-Control, Pragma y Expires a la respuesta.
     # ───────────────────────────────────────────────────────────
     return _sin_cache(respuesta)
+
+# ───────────────────────────────────────────────────────────
+# Elemento:           @compra_bp.route('/panel-cliente', methods=['GET'])
+# Comentario técnico: Reserva la ruta temporal del panel del cliente siguiendo la convención de /recuperar.
+# Función técnica:    Permite enlazar y redirigir hacia el panel del cliente sin implementarlo aún.
+# Rol arquitectónico: Ruta temporal reservada de navegación en la capa Controlador (CU-07).
+# Diccionario:
+#   - panel_cliente: endpoint temporal reservado para el incremento futuro del panel del cliente.
+# ───────────────────────────────────────────────────────────
+@compra_bp.route('/panel-cliente', methods=['GET'])
+def panel_cliente():
+    redireccion = requiere_sesion()
+    if redireccion:
+        return redireccion
+    return _sin_cache(make_response("Panel del cliente (en construcción).", 200))
