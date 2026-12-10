@@ -201,3 +201,124 @@
     }
 }
 /* <<< FIN ADENDO INCREMENTO 9 */
+
+/* >>> INICIO ADENDO RESPONSIVO CU-09 */
+/* Elemento: Adaptación móvil de la tabla del Panel del Administrador. */
+/* Comentario técnico: Convierte cada registro administrativo en una tarjeta vertical. */
+/* Función técnica: Facilita la consulta del historial sin desplazamiento horizontal. */
+/* Rol arquitectónico: Presentación responsiva de la Vista CU-09. */
+/* DICCIONARIO: tarjeta-admin-responsiva | Representación vertical de cada registro. */
+
+@media (max-width: 767px) {
+    .panel-admin {
+        width: 100%;
+        max-width: 100%;
+        margin: 1.5rem auto;
+        padding: 0 0.875rem;
+        box-sizing: border-box;
+    }
+
+    .panel-admin-filtros {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+    }
+
+    .panel-admin-campo {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .panel-admin-input,
+    .panel-admin-select {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        min-height: 44px;
+    }
+
+    .panel-admin-botones {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .panel-admin-botones a,
+    .panel-admin-botones button {
+        width: 100%;
+        min-height: 44px;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    .panel-admin-tabla-contenedor {
+        overflow: visible;
+        border: none;
+        background: transparent;
+    }
+
+    .panel-admin-tabla {
+        display: block;
+        width: 100%;
+    }
+
+    .panel-admin-tabla thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .panel-admin-tabla tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .panel-admin-tabla tbody tr {
+        display: block;
+        width: 100%;
+        margin-bottom: 1rem;
+        padding: 0.5rem 0.875rem;
+        box-sizing: border-box;
+        background-color: #FFFFFF;
+        border: 1px solid #E5E5E5;
+        border-radius: 8px;
+    }
+
+    .panel-admin-tabla tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.75rem 0;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+        border-bottom: 1px solid #E5E5E5;
+    }
+
+    .panel-admin-tabla tbody td:last-child {
+        border-bottom: none;
+    }
+
+    .panel-admin-tabla tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        font-weight: 700;
+        color: #1F4E79;
+    }
+
+    .panel-admin-tabla tbody td[colspan] {
+        display: block;
+        text-align: center;
+    }
+
+    .panel-admin-tabla tbody td[colspan]::before {
+        content: none;
+    }
+}
+
+/* <<< FIN ADENDO RESPONSIVO CU-09 */

@@ -80,10 +80,13 @@
             <tbody>
                 {% for item in registros %}
                 <tr>
-                    <td>{{ item.fecha }}</td>
-                    <td>{{ item.cliente_nombre }}</td>
-                    <td>{{ item.plantilla_nombre }}</td>
-                    <td>
+                    <td data-label="Fecha">{{ item.fecha }}</td>
+
+                    <td data-label="Cliente">{{ item.cliente_nombre }}</td>
+
+                    <td data-label="Plantilla">{{ item.plantilla_nombre }}</td>
+
+                    <td data-label="Estado">
                         {% if item.estado == 'Éxito' %}
                         <span class="badge-admin badge-admin-exito">Éxito</span>
                         {% elif item.estado == 'No procesado' %}

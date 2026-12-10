@@ -45,6 +45,9 @@
 
     <!-- Vincula la hoja de estilos principal usando url_for de Flask para generar la ruta correcta al archivo estático -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    {# >>> INICIO ADENDO AJUSTES GENERALES — hoja responsiva #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsivo_general.css') }}">
+    {# <<< FIN ADENDO AJUSTES GENERALES #}
 
     <!-- Bloque opcional para inyectar estilos CSS adicionales desde las plantillas hijas sin alterar la estructura de la plantilla base -->
 
@@ -61,7 +64,10 @@
     <header class="encabezado-principal">
 
         <!-- Contenedor estructural de la zona de navegación. Agrupa logo, menú y accesos del encabezado -->
-        <div class="contenedor-navegacion">
+        <div class="contenedor-navegacion" id="navegacion-principal">
+            {# >>> INICIO ADENDO AJUSTES GENERALES — botón hamburguesa móvil #}
+            <button type="button" id="boton-menu-movil" class="boton-menu-movil" aria-expanded="false" aria-controls="navegacion-principal" aria-label="Abrir menú de navegación">&#9776;</button>
+            {# <<< FIN ADENDO AJUSTES GENERALES #}
 
             <!-- Bloque de identidad visual del sitio. Contiene el logo y nombre del sistema Legalis -->
             <div class="bloque-logo">

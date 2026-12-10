@@ -75,9 +75,11 @@
             <tbody>
                 {% for item in registros %}
                 <tr>
-                    <td>{{ item.fecha }}</td>
-                    <td>{{ item.plantilla_nombre }}</td>
-                    <td>
+                    <td data-label="Fecha">{{ item.fecha }}</td>
+
+                    <td data-label="Plantilla">{{ item.plantilla_nombre }}</td>
+
+                    <td data-label="Estado">
                         {% if item.estado == 'Éxito' %}
                         <span class="badge-estado badge-exito">Éxito</span>
                         {% elif item.estado == 'No procesado' %}
@@ -86,7 +88,8 @@
                         <span class="badge-estado badge-excepcion">Excepción del sistema</span>
                         {% endif %}
                     </td>
-                    <td>
+                    
+                    <td data-label="Acción">
                         {% if item.estado == 'Éxito' %}
                         <a href="{{ url_for('compra.descargar_documento', id_texto=item.plantilla_id) }}" class="panel-boton-descargar">Descargar</a>
                         {% else %}

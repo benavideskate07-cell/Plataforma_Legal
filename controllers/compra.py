@@ -632,8 +632,18 @@ def procesar_simulacion_pago(id_texto):
         precio_pagado = resultado_plt["precio"]
         exito_reg, codigo_reg = Compra.registrar(usuario_id, plantilla_id, precio_pagado)
         if exito_reg:
-            respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=True, ya_comprada=True, opcion_seleccionada="exito", estado_alerta="exito", mensaje_alerta="Pago exitoso. Su compra fue registrada correctamente."))
-            return _sin_cache(respuesta)
+            # >>> INICIO ADENDO AJUSTES GENERALES — redirección al panel tras simulación exitosa
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           flash(..., "exito") y redirect(url_for('compra.panel_cliente'))
+            # Comentario técnico: Emite el mensaje de compra exitosa y redirige al Panel del Cliente (CU-08).
+            # Función técnica:    Muestra el resultado en la siguiente pantalla y evita reenvío del formulario.
+            # Rol arquitectónico: Flujo de redirección post-simulación en la capa Controlador.
+            # Diccionario:
+            #   - panel_cliente: endpoint del Panel del Cliente donde se consulta el historial de compras.
+            # ───────────────────────────────────────────────────────────
+            flash("Pago exitoso. Su compra fue registrada correctamente.", "exito")
+            return _sin_cache(redirect(url_for('compra.panel_cliente')))
+            # <<< FIN ADENDO AJUSTES GENERALES
 
         if codigo_reg == Compra.DUPLICADA:
             respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=True, ya_comprada=True, opcion_seleccionada=None, estado_alerta="info", mensaje_alerta="Esta plantilla ya fue comprada. Puede descargar su documento o ir al panel del cliente."))
@@ -650,16 +660,20 @@ def procesar_simulacion_pago(id_texto):
         # >>> INICIO ADENDO INCREMENTO CU-08
         Compra.registrar_intento_fallido(usuario_id, plantilla_id, "NO_APROBADO")
         # <<< FIN ADENDO INCREMENTO CU-08
-        respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada="no_aprobado", estado_alerta="error", mensaje_alerta="Pago no aprobado. Puede intentar nuevamente con otra opción."))
-        return _sin_cache(respuesta)
+        # >>> INICIO ADENDO AJUSTES GENERALES — redirección al panel tras pago no aprobado
+        flash("Pago no aprobado. Puede intentar nuevamente con otra opción.", "error")
+        return _sin_cache(redirect(url_for('compra.panel_cliente')))
+        # <<< FIN ADENDO AJUSTES GENERALES
 
 
     if opcion == "excepcion":
         # >>> INICIO ADENDO INCREMENTO CU-08
         Compra.registrar_intento_fallido(usuario_id, plantilla_id, "EXCEPCION")
         # <<< FIN ADENDO INCREMENTO CU-08
-        respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada="excepcion", estado_alerta="advertencia", mensaje_alerta="Excepción del sistema. Ocurrió un error durante el procesamiento del pago."))
-        return _sin_cache(respuesta)
+        # >>> INICIO ADENDO AJUSTES GENERALES — redirección al panel tras excepción del sistema
+        flash("Excepción del sistema. Ocurrió un error durante el procesamiento del pago.", "advertencia")
+        return _sin_cache(redirect(url_for('compra.panel_cliente')))
+        # <<< FIN ADENDO AJUSTES GENERALES
 
 
     respuesta = make_response(render_template('compra.html', plantilla=plantilla_vista, compra_exitosa=False, ya_comprada=False, opcion_seleccionada=None, estado_alerta="error", mensaje_alerta="Debe seleccionar una opción de simulación válida."))

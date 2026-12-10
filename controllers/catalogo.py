@@ -86,7 +86,7 @@ import traceback
 #   - función: grupo de instrucciones con nombre que se ejecuta cuando se le llama.
 #   - ruta: dirección de un archivo o dirección web que atiende el sistema.
 # ───────────────────────────────────────────────────────────
-from flask import Blueprint, flash, make_response, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, flash, make_response, redirect, render_template, request, session, url_for
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           from auxiliares_controlador import requiere_rol
@@ -858,6 +858,19 @@ def _cargar_listado(filtros):
         filas_procesadas = []
         for fila in datos:
             nueva_fila = dict(fila)
+
+            # >>> INICIO ADENDO AJUSTES GENERALES — verificación de compras por plantilla
+            # ───────────────────────────────────────────────────────────
+            # Elemento:           nueva_fila['tiene_compras']
+            # Comentario técnico: Consulta al Modelo si la plantilla tiene compras exitosas asociadas para habilitar o bloquear el botón Eliminar.
+            # Función técnica:    Si la consulta falla, asigna True por seguridad para no habilitar la eliminación por defecto.
+            # Rol arquitectónico: Coordinación entre Modelo y Vista en la capa Controlador sin reglas de negocio.
+            # Diccionario:
+            #   - tiene_compras: booleano enviado a la Vista para decidir si el botón Eliminar se muestra activo o deshabilitado.
+            # ───────────────────────────────────────────────────────────
+            exito_compras, tiene_compras = Plantilla.tiene_compras_exitosas(nueva_fila['id'])
+            nueva_fila['tiene_compras'] = True if not exito_compras else bool(tiene_compras)
+            # <<< FIN ADENDO AJUSTES GENERALES
 
             # ───────────────────────────────────────────────────────────
             # Elemento:           precio_valor y nueva_fila['precio_texto']
@@ -2674,3 +2687,61 @@ def cambiar_estado(id_texto):
         #   - traza: lista de los pasos que llevaron a un error.
         # ───────────────────────────────────────────────────────────
         return _error_inesperado()
+
+
+# >>> INICIO ADENDO AJUSTES GENERALES — ruta de eliminación en catálogo
+# ───────────────────────────────────────────────────────────
+# Elemento:           @catalogo_bp.route('/eliminar/<id_texto>', methods=['POST']) y def eliminar_plantilla(id_texto)
+# Comentario técnico: Atiende la solicitud POST para eliminar una plantilla del catálogo administrativo cuando no tiene compras exitosas.
+# Función técnica:    Valida rol ADMINISTRADOR, convierte id_texto, carga la plantilla, invoca plantilla.eliminar() y elimina los archivos físicos únicamente si SQLite confirmó el borrado.
+# Rol arquitectónico: Controlador de eliminación segura en CU-04 sin escribir SQL ni reglas de negocio en la capa Controlador.
+# Diccionario:
+#   - _sin_cache: decorador o cabecera que evita que el navegador guarde en caché respuestas administrativas.
+#   - TIENE_COMPRAS: código devuelto por el Modelo cuando existen compras exitosas asociadas.
+# ───────────────────────────────────────────────────────────
+@catalogo_bp.route('/eliminar/<id_texto>', methods=['POST'])
+def eliminar_plantilla(id_texto):
+
+    redireccion = requiere_rol('ADMINISTRADOR')
+    if redireccion:
+        return redireccion
+
+    id_plantilla = _convertir_id(id_texto)
+    if id_plantilla is None:
+        flash("El identificador de la plantilla no es válido.", "error")
+        return redirect(url_for('catalogo.gestionar_catalogo'))
+
+    plantilla = Plantilla()
+    exito_carga, codigo_carga = plantilla.cargar_por_id(id_plantilla)
+    if not exito_carga:
+        flash("La plantilla solicitada no existe.", "error")
+        return redirect(url_for('catalogo.gestionar_catalogo'))
+
+    archivo_word = plantilla.archivo_word
+    portada = plantilla.portada
+
+    exito_elim, codigo_elim = plantilla.eliminar()
+    if not exito_elim:
+        if codigo_elim == "TIENE_COMPRAS":
+            flash("No se puede eliminar la plantilla porque tiene compras exitosas registradas.", "error")
+        elif codigo_elim == "CONFLICTO_INTEGRIDAD":
+            flash("No se puede eliminar la plantilla porque tiene registros históricos asociados en la base de datos.", "error")
+        elif codigo_elim == Plantilla.NO_EXISTE:
+            flash("La plantilla solicitada no existe.", "error")
+        else:
+            flash("Ocurrió un error al intentar eliminar la plantilla.", "error")
+        return redirect(url_for('catalogo.gestionar_catalogo'))
+
+    if archivo_word:
+        ruta_word = os.path.join(current_app.root_path, "almacen_privado", "plantillas", archivo_word)
+        if os.path.isfile(ruta_word):
+            os.remove(ruta_word)
+
+    if portada:
+        ruta_portada = os.path.join(current_app.root_path, "static", "plantillas", portada)
+        if os.path.isfile(ruta_portada):
+            os.remove(ruta_portada)
+
+    flash("La plantilla fue eliminada correctamente.", "exito")
+    return redirect(url_for('catalogo.gestionar_catalogo'))
+# <<< FIN ADENDO AJUSTES GENERALES

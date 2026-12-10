@@ -191,3 +191,52 @@ document.addEventListener('DOMContentLoaded', function () {
         menu.classList.remove('abierto');
     });
 });
+
+
+// >>> INICIO ADENDO AJUSTES GENERALES — menú hamburguesa móvil
+// ───────────────────────────────────────────────────────────
+// Elemento:           Controlador del botón hamburguesa móvil (#boton-menu-movil)
+// Comentario técnico: Permite abrir y cerrar el menú de navegación en dispositivos móviles, cerrándolo al pulsar fuera, al presionar Escape o al redimensionar a escritorio.
+// Función técnica:    Alterna la clase 'menu-abierto' en .contenedor-navegacion y actualiza aria-expanded.
+// Rol arquitectónico: Interacción de interfaz en la capa Vista (JavaScript vanilla, sin librerías externas).
+// Diccionario:
+//   - aria-expanded: atributo de accesibilidad que indica si el menú desplegable está abierto (true) o cerrado (false).
+// ───────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    const botonMenuMovil = document.getElementById('boton-menu-movil');
+    const contenedorNav = document.getElementById('navegacion-principal');
+
+    if (!botonMenuMovil || !contenedorNav) {
+        return;
+    }
+
+    function cerrarMenuMovil() {
+        contenedorNav.classList.remove('menu-abierto');
+        botonMenuMovil.setAttribute('aria-expanded', 'false');
+    }
+
+    botonMenuMovil.addEventListener('click', function (evento) {
+        evento.stopPropagation();
+        const abierto = contenedorNav.classList.toggle('menu-abierto');
+        botonMenuMovil.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', function (evento) {
+        if (!contenedorNav.contains(evento.target)) {
+            cerrarMenuMovil();
+        }
+    });
+
+    document.addEventListener('keydown', function (evento) {
+        if (evento.key === 'Escape') {
+            cerrarMenuMovil();
+        }
+    });
+
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 768) {
+            cerrarMenuMovil();
+        }
+    });
+});
+// <<< FIN ADENDO AJUSTES GENERALES

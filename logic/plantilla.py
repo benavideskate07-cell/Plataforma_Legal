@@ -4542,3 +4542,73 @@ class Plantilla:
             if conexion:
                 conexion.close()
     # <<< FIN ADENDO INCREMENTO 6
+
+
+    # >>> INICIO ADENDO AJUSTES GENERALES — eliminación segura de plantilla
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           Método de clase tiene_compras_exitosas(cls, id_plantilla)
+    # Comentario técnico: Consulta en SQLite cuántas compras exitosas existen asociadas a una plantilla.
+    # Función técnica:    Ejecuta SELECT COUNT(*) FROM compras WHERE plantilla_id = ? y devuelve (True, total > 0) o (False, cls.ERROR_BD).
+    # Rol arquitectónico: Regla de negocio en la capa Modelo para habilitar o bloquear la eliminación en el catálogo.
+    # Diccionario:
+    #   - COUNT(*): función SQL que cuenta el número de filas que cumplen la condición.
+    # ───────────────────────────────────────────────────────────
+    @classmethod
+    def tiene_compras_exitosas(cls, id_plantilla):
+        from database.conexion import obtener_conexion
+
+        conexion = None
+        try:
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+            cursor.execute("SELECT COUNT(*) AS total FROM compras WHERE plantilla_id = ?", (id_plantilla,))
+            fila = cursor.fetchone()
+            total = fila["total"] if fila else 0
+            return True, total > 0
+        except sqlite3.Error as error_bd:
+            print(f"# Error al verificar compras de plantilla: {error_bd}")
+            return False, cls.ERROR_BD
+        finally:
+            if conexion:
+                conexion.close()
+
+    # ───────────────────────────────────────────────────────────
+    # Elemento:           Método eliminar(self)
+    # Comentario técnico: Elimina físicamente la plantilla en SQLite únicamente si existe, no tiene compras exitosas y no presenta conflicto de clave foránea.
+    # Función técnica:    Valida existencia y tiene_compras_exitosas(self.id); ejecuta DELETE FROM plantillas WHERE id = ? capturando sqlite3.IntegrityError ('CONFLICTO_INTEGRIDAD') y sqlite3.Error (ERROR_BD).
+    # Rol arquitectónico: Persistencia segura de eliminación en la capa Modelo sin alterar registros históricos de compras o intentos_compra.
+    # Diccionario:
+    #   - sqlite3.IntegrityError: excepción lanzada por SQLite cuando una restricción de clave foránea impide borrar el registro.
+    #   - TIENE_COMPRAS: código de control devuelto cuando la plantilla tiene al menos una compra exitosa registrada.
+    # ───────────────────────────────────────────────────────────
+    def eliminar(self):
+        from database.conexion import obtener_conexion
+
+        if self.id is None:
+            return False, self.NO_EXISTE
+
+        exito_verif, resultado_verif = self.tiene_compras_exitosas(self.id)
+        if not exito_verif:
+            return False, resultado_verif
+        if resultado_verif:
+            return False, "TIENE_COMPRAS"
+
+        conexion = None
+        try:
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
+            cursor.execute("DELETE FROM plantillas WHERE id = ?", (self.id,))
+            if cursor.rowcount == 0:
+                return False, self.NO_EXISTE
+            conexion.commit()
+            return True, None
+        except sqlite3.IntegrityError as error_integridad:
+            print(f"# Conflicto de integridad al eliminar plantilla: {error_integridad}")
+            return False, "CONFLICTO_INTEGRIDAD"
+        except sqlite3.Error as error_bd:
+            print(f"# Error al eliminar plantilla: {error_bd}")
+            return False, self.ERROR_BD
+        finally:
+            if conexion:
+                conexion.close()
+    # <<< FIN ADENDO AJUSTES GENERALES

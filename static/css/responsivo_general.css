@@ -1,0 +1,187 @@
+/* ============================================================== */
+/* >>> INICIO ADENDO AJUSTES GENERALES — RESPONSIVO Y MENÚ MÓVIL  */
+/* ============================================================== */
+
+/* ───────────────────────────────────────────────────────────
+    Elemento:           Reglas globales de contención horizontal y botón hamburguesa
+    Comentario técnico: Previene el desbordamiento horizontal en todas las pantallas y oculta el botón hamburguesa en escritorio.
+    Función técnica:    Garantiza que ningún contenedor supere el ancho del viewport y mantiene la barra de navegación intacta en escritorio (> 768px).
+    Rol arquitectónico: Hoja de estilos transversal de la capa Vista sin modificar base.css.
+    Diccionario:
+    - overflow-x: hidden: evita el desplazamiento horizontal indeseado en pantallas estrechas.
+    - display: none: oculta el botón hamburguesa en resoluciones de escritorio.
+   ─────────────────────────────────────────────────────────── */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.boton-menu-movil {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background-color: #FFFFFF;
+    color: #1F4E79;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.boton-menu-movil:hover {
+    background-color: #E8EEF4;
+}
+
+/* ───────────────────────────────────────────────────────────
+    Elemento:           @media (max-width: 1023px)
+    Comentario técnico: Ajusta contenedores y cuadrículas para tabletas (768px a 1023px).
+    Función técnica:    Reduce márgenes laterales y adapta grillas y diálogos al ancho de tableta.
+    Rol arquitectónico: Adaptación intermedia de la capa Vista.
+    Diccionario:
+        - Media Query: regla CSS que aplica estilos según el ancho máximo de pantalla.
+   ─────────────────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+    .contenedor-principal,
+    .contenedor-catalogo,
+    .contenedor-panel {
+        padding-left: 16px;
+        padding-right: 16px;
+        max-width: 100%;
+    }
+
+    dialog {
+        max-width: 92vw;
+    }
+}
+
+/* ───────────────────────────────────────────────────────────
+    Elemento:           @media (max-width: 768px)
+    Comentario técnico: Activa el menú hamburguesa móvil y adapta el encabezado de base.html.
+    Función técnica:    Muestra #boton-menu-movil y oculta .menu-visitante / .zona-acceso hasta que .contenedor-navegacion tenga la clase .menu-abierto.
+    Rol arquitectónico: Navegación móvil accesible en la capa Vista sin alterar base.css.
+    Diccionario:
+        - .menu-abierto: clase agregada por JavaScript cuando se despliega el menú móvil.
+   ─────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .boton-menu-movil {
+        display: inline-flex;
+    }
+
+    .contenedor-navegacion {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .contenedor-navegacion .menu-visitante,
+    .contenedor-navegacion .zona-acceso {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #E5E5E5;
+    }
+
+    .contenedor-navegacion.menu-abierto .menu-visitante,
+    .contenedor-navegacion.menu-abierto .zona-acceso {
+        display: flex;
+    }
+
+    .contenedor-navegacion.menu-abierto a,
+    .contenedor-navegacion.menu-abierto button {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+}
+
+/* ───────────────────────────────────────────────────────────
+    Elemento:           @media (max-width: 767px)
+    Comentario técnico: Adapta formularios, botones y tablas a tarjetas apiladas en dispositivos móviles (<= 767px).
+    Función técnica:    Asegura controles táctiles mínimos de 44px y convierte tablas en tarjetas legibles usando data-label.
+    Rol arquitectónico: Adaptación móvil integral de todas las pantallas de LEGALIS.
+    Diccionario:
+        - data-label: atributo HTML utilizado por CSS (attr(data-label)) para mostrar el nombre de cada columna en móvil.
+   ─────────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+    input,
+    select,
+    button,
+    .boton,
+    .boton-primario,
+    .boton-secundario {
+        min-height: 44px;
+    }
+
+    table.tabla-responsiva,
+    table.tabla-catalogo,
+    table.tabla-panel {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    table.tabla-responsiva thead,
+    table.tabla-catalogo thead,
+    table.tabla-panel thead {
+        display: none;
+    }
+
+    table.tabla-responsiva tbody,
+    table.tabla-responsiva tr,
+    table.tabla-responsiva td,
+    table.tabla-catalogo tbody,
+    table.tabla-catalogo tr,
+    table.tabla-catalogo td,
+    table.tabla-panel tbody,
+    table.tabla-panel tr,
+    table.tabla-panel td {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    table.tabla-responsiva tr,
+    table.tabla-catalogo tr,
+    table.tabla-panel tr {
+        background-color: #FFFFFF;
+        border: 1px solid #E5E5E5;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        padding: 12px;
+    }
+
+    table.tabla-responsiva td,
+    table.tabla-catalogo td,
+    table.tabla-panel td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid #F5F5F7;
+        text-align: right;
+    }
+
+    table.tabla-responsiva td:last-child,
+    table.tabla-catalogo td:last-child,
+    table.tabla-panel td:last-child {
+        border-bottom: none;
+    }
+
+    table.tabla-responsiva td::before,
+    table.tabla-catalogo td::before,
+    table.tabla-panel td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #333333;
+        text-align: left;
+    }
+}
+
+/* <<< FIN ADENDO AJUSTES GENERALES */

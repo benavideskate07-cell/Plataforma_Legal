@@ -1,9 +1,9 @@
 {# ═══════════════════════════════════════════════════════════
-   ARCHIVO:    gestionar_catalogo.html
-   FUNCIÓN:    Vista del listado y de la ventana de registro y edición del catálogo (CU-04)
-   PROYECTO:   PMV Plataforma Legalis — SENA ADSO
-   VERSIÓN:    1.6 (Incremento 4, comentado en lenguaje sencillo para aprendizaje)
-   ═══════════════════════════════════════════════════════════ #}
+    ARCHIVO:    gestionar_catalogo.html
+    FUNCIÓN:    Vista del listado y de la ventana de registro y edición del catálogo (CU-04)
+    PROYECTO:   PMV Plataforma Legalis — SENA ADSO
+    VERSIÓN:    1.6 (Incremento 4, comentado en lenguaje sencillo para aprendizaje)
+    ═══════════════════════════════════════════════════════════ #}
 
 {% extends 'base.html' %}
 
@@ -140,7 +140,15 @@
                                     <form method="post" action="{{ url_for('catalogo.cambiar_estado', id_texto=fila.id) }}" class="formulario-en-linea">
                                         <button type="submit" class="boton-fila">{% if fila.estado == 'ACTIVO' %}Inactivar{% else %}Activar{% endif %}</button>
                                     </form>
-                                    <button type="button" class="boton-fila boton-deshabilitado" aria-disabled="true" title="Disponible en el incremento de compras">Eliminar</button>
+                                    {# >>> INICIO ADENDO AJUSTES GENERALES — botón Eliminar condicional #}
+                                    {% if fila.tiene_compras %}
+                                    <button type="button" class="boton-fila boton-deshabilitado" disabled aria-disabled="true" title="No se puede eliminar porque tiene compras exitosas registradas">Eliminar</button>
+                                    {% else %}
+                                    <form method="post" action="{{ url_for('catalogo.eliminar_plantilla', id_texto=fila.id) }}" class="formulario-en-linea" onsubmit="return confirm('¿Está seguro de eliminar esta plantilla? Esta acción es irreversible.');">
+                                        <button type="submit" class="boton-fila boton-eliminar">Eliminar</button>
+                                    </form>
+                                    {% endif %}
+                                    {# <<< FIN ADENDO AJUSTES GENERALES #}
                                 </div>
                             </td>
                         </tr>
