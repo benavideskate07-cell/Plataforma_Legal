@@ -296,11 +296,17 @@
                             <a href="{{ url_for('catalogo.listado') }}" class="enlace-menu-desplegable">Gestionar catálogo</a>
                             {# >>> INICIO ADENDO INCREMENTO 9 — Enlace Panel del administrador #}
                             <a href="{{ url_for('compra.panel_administrador') }}" class="enlace-menu-desplegable">Panel del administrador</a>
-                            {# <<< FIN ADENDO INCREMENTO 9 #}
+                            {# >>> FIN ADENDO INCREMENTO 9 #}
+                            {# >>> INICIO ADENDO INCREMENTO 10 — Enlace Opiniones del administrador #}
+                            <a href="{{ url_for('opiniones.opiniones_admin') }}" class="enlace-menu-desplegable">Opiniones</a>
+                            {# >>> FIN ADENDO INCREMENTO 10 #}
                             {% endif %}
                             <!-- >>> INICIO ADENDO INCREMENTO CU-08 -->
                             {% if session.get('rol') == 'CLIENTE' %}
                             <a href="{{ url_for('compra.panel_cliente') }}" class="enlace-menu-desplegable">Panel del cliente</a>
+                            {# >>> INICIO ADENDO INCREMENTO 10 — Enlace Opiniones del cliente #}
+                            <a href="{{ url_for('opiniones.opiniones_cliente') }}" class="enlace-menu-desplegable">Opiniones</a>
+                            {# >>> FIN ADENDO INCREMENTO 10 #}
                             {% endif %}
                             <!-- <<< FIN ADENDO INCREMENTO CU-08 -->
 

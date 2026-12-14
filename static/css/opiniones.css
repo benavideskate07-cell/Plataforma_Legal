@@ -1,0 +1,173 @@
+/* ============================================================== */
+/* >>> INICIO ADENDO INCREMENTO 10 — ESTILOS DE OPINIONES         */
+/* ============================================================== */
+
+/* Propósito: Contenedor principal de las vistas de opiniones de cliente y administrador. */
+/* Efecto: Centra el contenido y limita el ancho máximo a 1100px con margen uniforme. */
+/* Resultado: Presentación ordenada y coherente con el resto de pantallas de LEGALIS. */
+/* Nota de diseño: Respeta la paleta oficial (#FFFFFF, #E5E5E5, #1F4E79, #1D1D1F). */
+/* Diccionario: max-width | Ancho máximo permitido para el contenedor en escritorio. */
+.contenedor-opiniones {
+    max-width: 1100px;
+    margin: 0 auto 48px auto;
+    padding: 0 16px;
+}
+
+.tarjeta-opinion-form {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.tarjeta-opinion-form h2 {
+    margin: 0 0 8px 0;
+    color: #1D1D1F;
+    font-size: 1.2rem;
+}
+
+.opinion-meta {
+    color: #86868B;
+    font-size: 0.9rem;
+    margin: 0 0 16px 0;
+}
+
+.campo-opinion {
+    margin-bottom: 14px;
+}
+
+.campo-opinion label {
+    display: block;
+    font-weight: 600;
+    color: #333333;
+    margin-bottom: 6px;
+}
+
+.campo-opinion select,
+.campo-opinion textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+}
+
+.boton-opinion {
+    background-color: #1F4E79;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.boton-opinion:hover {
+    background-color: #163A5C;
+}
+
+.tabla-opiniones {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.tabla-opiniones th,
+.tabla-opiniones td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #E5E5E5;
+    text-align: left;
+    font-size: 0.92rem;
+}
+
+.tabla-opiniones th {
+    background-color: #FAFAFA;
+    color: #1D1D1F;
+}
+
+.opiniones-publicas {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid #E5E5E5;
+}
+
+.opinion-publica-item {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 767px) {
+    .boton-opinion {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+/* <<< FIN ADENDO INCREMENTO 10 */
+
+
+/* >>> INICIO ADENDO INCREMENTO 10 — ESTRELLAS INTERACTIVAS Y ESTÁTICAS */
+.selector-estrellas {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.estrella-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.5rem;
+    line-height: 1;
+    background-color: #FFFFFF;
+    color: #B3B3B3;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.estrella-btn.seleccionada {
+    color: #1F4E79;
+    background-color: #E8EEF4;
+    border-color: #1F4E79;
+}
+
+.etiqueta-estrellas,
+.contador-caracteres {
+    font-size: 0.85rem;
+    color: #666666;
+    margin: 4px 0 0 0;
+}
+
+.estrellas-estaticas {
+    font-size: 1.15rem;
+    letter-spacing: 2px;
+}
+
+.estrella-llena {
+    color: #1F4E79;
+}
+
+.estrella-vacia {
+    color: #B3B3B3;
+}
+
+.aviso-sin-opiniones {
+    color: #666666;
+    font-size: 0.95rem;
+}
+
+.opinion-texto {
+    color: #333333;
+    margin: 6px 0 0 0;
+    line-height: 1.5;
+}
+/* <<< FIN ADENDO INCREMENTO 10 */

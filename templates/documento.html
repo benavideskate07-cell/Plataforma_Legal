@@ -53,9 +53,37 @@
                 <a href="{{ url_for('ingreso') }}" class="boton-comprar">Comprar</a>
                 {% endif %}
                 <!-- <<< FIN ADENDO INCREMENTO CU-07 -->
+                {% if puede_opinar %}
+                <a href="{{ url_for('opiniones.opiniones_cliente') }}" class="boton-comprar">Opinar</a>
+                {% endif %}
             </div>
         </div>
     </div>
+
+    {# >>> INICIO ADENDO INCREMENTO 10 — OPINIONES DE COMPRADORES #}
+    <section class="opiniones-publicas">
+        <h2>Opiniones de compradores</h2>
+        {% if opiniones_documento %}
+            {% for op in opiniones_documento %}
+            <article class="opinion-publica-item">
+                <div class="estrellas-estaticas" aria-label="{{ op.calificacion }} de 5 estrellas">
+                    {% for n in range(1, 6) %}
+                        {% if n <= op.calificacion %}
+                        <span class="estrella-llena">&#9733;</span>
+                        {% else %}
+                        <span class="estrella-vacia">&#9734;</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <p class="opinion-meta">Registrada el {{ op.fecha_registro }} &middot; Comprador verificado</p>
+                <p class="opinion-texto">{{ op.comentario }}</p>
+            </article>
+            {% endfor %}
+        {% else %}
+            <p class="aviso-sin-opiniones">Aún no hay opiniones publicadas para este documento.</p>
+        {% endif %}
+    </section>
+    {# <<< FIN ADENDO INCREMENTO 10 #}
 </section>
 {% endblock %}
 <!-- <<< FIN ADENDO INCREMENTO 6 -->

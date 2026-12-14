@@ -1,0 +1,71 @@
+{# >>> INICIO ADENDO INCREMENTO 10 #}
+{% extends "base.html" %}
+
+{% block titulo_pestana %}Gestionar opiniones - Legalis{% endblock %}
+
+{% block estilos_adicionales %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/opiniones.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<section class="contenedor-opiniones">
+    <h1>Gestión de opiniones y valoraciones</h1>
+
+    {% if opiniones %}
+    <table class="tabla-opiniones tabla-responsiva">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Autor</th>
+                <th>Documento</th>
+                <th>Calificación</th>
+                <th>Comentario</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for op in opiniones %}
+            <tr>
+                <td data-label="ID">{{ op.id }}</td>
+                <td data-label="Autor">{{ op.correo_autor }}</td>
+                <td data-label="Documento"><a href="{{ url_for('documento.ver_documento', id_texto=op.plantilla_id) }}">{{ op.nombre_documento }}</a></td>
+                <td data-label="Calificación">
+                    <span class="estrellas-estaticas" aria-label="{{ op.calificacion }} de 5 estrellas">
+                        {% for n in range(1, 6) %}
+                            {% if n <= op.calificacion %}
+                            <span class="estrella-llena">&#9733;</span>
+                            {% else %}
+                            <span class="estrella-vacia">&#9734;</span>
+                            {% endif %}
+                        {% endfor %}
+                    </span>
+                </td>
+                <td data-label="Comentario">{{ op.comentario }}</td>
+                <td data-label="Fecha">{{ op.fecha_registro }}</td>
+                <td data-label="Estado">&bull; {{ op.estado }}</td>
+                <td data-label="Acciones">
+                    <form method="POST" action="{{ url_for('opiniones.cambiar_estado_opinion', id_texto=op.id) }}" style="display:inline;">
+                        {% if op.estado == 'No revisada' %}
+                        <input type="hidden" name="nuevo_estado" value="Revisada">
+                        <button type="submit" class="boton-opinion boton-primario">Aprobar</button>
+                        {% else %}
+                        <input type="hidden" name="nuevo_estado" value="No revisada">
+                        <button type="submit" class="boton-opinion">Editar</button>
+                        {% endif %}
+                    </form>
+                    <form method="POST" action="{{ url_for('opiniones.eliminar_opinion', id_texto=op.id) }}" style="display:inline;" onsubmit="return confirm('¿Está seguro de eliminar esta opinión?');">
+                        <button type="submit" class="boton-opinion">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="opinion-meta">No hay opiniones registradas en el sistema.</p>
+    {% endif %}
+</section>
+{% endblock %}
+{# <<< FIN ADENDO INCREMENTO 10 #}

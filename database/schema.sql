@@ -671,3 +671,27 @@ CREATE TABLE IF NOT EXISTS intentos_compra (
     FOREIGN KEY (plantilla_id) REFERENCES plantillas(id)
 );
 -- <<< FIN ADENDO INCREMENTO CU-08
+
+
+-- # >>> INICIO ADENDO INCREMENTO 10
+-- ───────────────────────────────────────────────────────────
+-- Elemento:           CREATE TABLE IF NOT EXISTS opiniones
+-- Comentario técnico: Crea la tabla opiniones si todavía no existe en la base de datos SQLite.
+-- Función técnica:    Almacena las valoraciones y comentarios de los clientes sobre plantillas adquiridas.
+-- Rol arquitectónico: Entidad de opiniones del Incremento CU-10 en la capa de datos.
+-- Diccionario:
+--   - CREATE TABLE IF NOT EXISTS: orden SQL que crea la tabla únicamente si no existe previamente.
+-- ───────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS opiniones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL,
+    plantilla_id INTEGER NOT NULL,
+    calificacion INTEGER NOT NULL CHECK(calificacion BETWEEN 1 AND 5),
+    comentario TEXT NOT NULL,
+    fecha_registro TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    estado TEXT NOT NULL DEFAULT 'No revisada',
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    FOREIGN KEY (plantilla_id) REFERENCES plantillas(id),
+    UNIQUE(usuario_id, plantilla_id)
+);
+-- # <<< FIN ADENDO INCREMENTO 10

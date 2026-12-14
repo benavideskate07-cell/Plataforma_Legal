@@ -208,15 +208,29 @@ app.register_blueprint(documento_bp)
 
 # ───────────────────────────────────────────────────────────
 # Elemento:           app.add_url_rule('/', endpoint='inicio', view_func=app.view_functions['documento.inicio'])
-# Comentario técnico: Mantiene el nombre de endpoint 'inicio' apuntando a la vista trasladada al Blueprint.
-# Función técnica:    Evitar que las referencias existentes a url_for('inicio') fallen tras mover inicio() a documento_bp.
-# Rol arquitectónico: Preserva la compatibilidad de rutas y enlaces de la aplicación en la capa Controlador.
-# Diccionario:
-#   - add_url_rule: función de Flask que asocia una URL y un nombre de endpoint con una función de vista.
-#   - endpoint: nombre interno usado por url_for para generar enlaces.
-#   - view_func: función de Python que atiende la petición HTTP.
+
 # ───────────────────────────────────────────────────────────
-app.add_url_rule('/', endpoint='inicio', view_func=app.view_functions['documento.inicio'])
+# Elemento:           Registro del Blueprint de opiniones
+
+# >>> INICIO ADENDO INCREMENTO 10
+from controllers.opiniones import opiniones_bp
+app.register_blueprint(opiniones_bp)
+# <<< FIN ADENDO INCREMENTO 10
+
+# Comentario técnico: Registra el Blueprint encargado de gestionar las opiniones y valoraciones.
+# Función técnica:    Incorpora sus rutas a la aplicación Flask.
+# Rol arquitectónico: Mantiene las rutas del incremento en la capa Controlador.
+# Diccionario:
+#   - Blueprint: componente de Flask que agrupa rutas relacionadas.
+#   - register_blueprint: registra las rutas del Blueprint en la aplicación.
+# ───────────────────────────────────────────────────────────
+
+app.add_url_rule(
+    '/',
+    endpoint='inicio',
+    view_func=app.view_functions['documento.inicio']
+)
+# <<< FIN ADENDO INCREMENTO 10
 # <<< FIN ADENDO INCREMENTO 6
 
 # >>> INICIO ADENDO INCREMENTO CU-07 — Registro de Blueprint de compra (Controlador)

@@ -204,6 +204,23 @@ def ver_documento(id_texto):
             # ───────────────────────────────────────────────────────────
             ya_comprada = resultado_compra
 
-    return render_template('documento.html', plantilla=plantilla_vista, ya_comprada=ya_comprada)
+    # >>> INICIO ADENDO INCREMENTO 10
+    from logic.opinion import Opinion
+    puede_opinar = False
+    if session.get('rol') == 'CLIENTE' and session.get('cliente_id'):
+        ok_puede, res_puede = Opinion.puede_opinar_cliente(session.get('cliente_id'), id_plantilla)
+        puede_opinar = bool(ok_puede and res_puede)
+
+    ok_op, res_op = Opinion.listar_por_documento(id_plantilla)
+    opiniones_documento = res_op if ok_op else []
+    # <<< FIN ADENDO INCREMENTO 10
+
+    return render_template(
+        'documento.html',
+        plantilla=plantilla_vista,
+        ya_comprada=ya_comprada,
+        puede_opinar=puede_opinar,
+        opiniones_documento=opiniones_documento,
+    )
     # FIN INCREMENTO CU-07
 # <<< FIN ADENDO INCREMENTO 6

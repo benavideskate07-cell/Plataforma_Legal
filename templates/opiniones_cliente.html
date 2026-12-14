@@ -1,0 +1,49 @@
+{# >>> INICIO ADENDO INCREMENTO 10 #}
+{% extends "base.html" %}
+
+{% block titulo_pestana %}Mis opiniones - Legalis{% endblock %}
+
+{% block estilos_adicionales %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/opiniones.css') }}">
+{% endblock %}
+
+{% block contenido %}
+<section class="contenedor-opiniones">
+    <h1>Opinar sobre documentos adquiridos</h1>
+    <p class="opinion-meta">Seleccione una plantilla comprada para registrar su calificación y comentario (máximo 500 caracteres).</p>
+
+    {% if pendientes %}
+        {% for item in pendientes %}
+        <article class="tarjeta-opinion-form">
+            <h2>{{ item.nombre }} (v{{ item.version }})</h2>
+            <p class="opinion-meta">Categoría: {{ item.categoria }} &middot; Comprado el {{ item.fecha_compra }}</p>
+
+            <form method="POST" action="{{ url_for('opiniones.registrar_opinion', id_texto=item.plantilla_id) }}">
+                <div class="campo-opinion">
+                    <label>Calificación (1 a 5 estrellas)</label>
+                    <div class="selector-estrellas" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+                        <input type="hidden" name="calificacion" value="">
+                        {% for n in range(1, 6) %}
+                        <button type="button" class="estrella-btn" data-valor="{{ n }}" aria-label="{{ n }} estrellas">&#9734;</button>
+                        {% endfor %}
+                    </div>
+                    <p class="etiqueta-estrellas">Seleccione una calificación de 1 a 5 estrellas.</p>
+                </div>
+
+                <div class="campo-opinion">
+                    <label for="comentario-{{ item.plantilla_id }}">Comentario</label>
+                    <textarea id="comentario-{{ item.plantilla_id }}" name="comentario" rows="3" maxlength="500" required placeholder="Escriba su opinión sobre esta plantilla..."></textarea>
+                    <p class="contador-caracteres">0/500 caracteres</p>
+                </div>
+
+                <button type="submit" class="boton-opinion">Enviar opinión</button>
+            </form>
+        </article>
+        {% endfor %}
+    {% else %}
+        <p class="opinion-meta">No tiene documentos pendientes por opinar en este momento.</p>
+    {% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/opiniones.js') }}"></script>
+{% endblock %}
+{# <<< FIN ADENDO INCREMENTO 10 #}
